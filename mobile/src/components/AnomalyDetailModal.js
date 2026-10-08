@@ -190,8 +190,8 @@ export default function AnomalyDetailModal({
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="chatbubble-ellipses" size={18} color="#FFFFFF" />
-                <Text style={styles.primaryActionText}>Explain this anomaly in Assistant</Text>
+                <Ionicons name="people" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryActionText}>Multi-Agent Incident Deliberation</Text>
               </TouchableOpacity>
 
               <TouchableOpacity

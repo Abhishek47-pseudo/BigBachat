@@ -11,6 +11,7 @@ from api.forecast import router as forecast_router
 from api.anomaly import router as anomaly_router
 from api.meters import router as meters_router
 from api.metrics import router as metrics_router
+from api.multi_agent import router as multi_agent_router
 
 app = FastAPI(
     title="BigBachat Energy Intelligence API",
@@ -33,6 +34,7 @@ app.include_router(forecast_router)
 app.include_router(anomaly_router)
 app.include_router(meters_router)
 app.include_router(metrics_router)
+app.include_router(multi_agent_router)
 
 
 @app.get("/")

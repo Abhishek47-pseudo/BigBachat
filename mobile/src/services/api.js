@@ -148,3 +148,81 @@ export async function getForecastingMetrics() {
   }
 }
 
+/**
+ * Fetch Multi-Agent Registry of active autonomous specialists
+ */
+export async function getAgentsRegistry() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/agents/registry`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getAgentsRegistry failed:', err);
+    return {
+      status: 'LOCAL',
+      total_agents: 4,
+      agents: [
+        { agent_id: 'agent_dispatcher', name: 'Grid Dispatcher', role: 'Operational Dispatch', icon: 'flash-outline' },
+        { agent_id: 'agent_tamper', name: 'Revenue & Tamper Investigator', role: 'Meter Forensics', icon: 'shield-checkmark-outline' },
+        { agent_id: 'agent_economist', name: 'Regulatory Economist', role: 'Tariff & DSM Compliance', icon: 'cash-outline' },
+        { agent_id: 'agent_forecaster', name: 'Forecasting Analyst', role: 'Quantile ML Specialist', icon: 'trending-up-outline' },
+      ],
+    };
+  }
+}
+
+/**
+ * Send query to Multi-Agent Collaborative System
+ */
+export async function sendMultiAgentChatMessage(message, options = {}) {
+  const { mode = 'auto', meterId, context, history } = options;
+  try {
+    const res = await fetch(`${API_BASE_URL}/agents/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, mode, meterId, context, history }),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] sendMultiAgentChatMessage failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Request Multi-Agent Collaborative Root Cause Analysis on an anomaly
+ */
+export async function explainAnomalyWithMultiAgent(anomalyData) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/agents/collaborative-rca`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(anomalyData),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] explainAnomalyWithMultiAgent failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Request Multi-Agent Consensus Forecast Review
+ */
+export async function getForecastConsensusWithMultiAgent(forecastSummary) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/agents/forecast-consensus`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(forecastSummary),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getForecastConsensusWithMultiAgent failed:', err);
+    throw err;
+  }
+}
+

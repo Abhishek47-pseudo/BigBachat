@@ -16,7 +16,15 @@ import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import SourceCitationModal from '../components/SourceCitationModal';
 import { DOCUMENT_SOURCES, INITIAL_CHAT_MESSAGES } from '../data/mockData';
-import { sendChatMessage } from '../services/api';
+import { sendChatMessage, sendMultiAgentChatMessage } from '../services/api';
+
+const AGENT_MODES = [
+  { id: 'panel', label: '🤝 Consensus Panel', icon: 'people-outline' },
+  { id: 'agent_dispatcher', label: '⚡ Grid Dispatcher', icon: 'flash-outline' },
+  { id: 'agent_tamper', label: '🔍 Tamper & Forensics', icon: 'shield-checkmark-outline' },
+  { id: 'agent_economist', label: '💰 Energy Economist', icon: 'cash-outline' },
+  { id: 'agent_forecaster', label: '📈 ML Forecaster', icon: 'trending-up-outline' },
+];
 
 export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
   const { theme } = useTheme();
@@ -26,6 +34,8 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
   const [errorState, setErrorState] = useState(false);
   const [selectedSource, setSelectedSource] = useState(null);
   const [infoModalVisible, setInfoModalVisible] = useState(false);
+  const [activeAgentMode, setActiveAgentMode] = useState('panel');
+  const [expandedTraces, setExpandedTraces] = useState({});
   const scrollViewRef = useRef();
 
   // Handle queries passed in from Overview or Anomalies
@@ -62,17 +72,26 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
     setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
 
     try {
-      // Call Groq AI via FastAPI Backend
-      const aiData = await sendChatMessage(text.trim());
+      // Call Multi-Agent API via FastAPI Backend
+      let aiData;
+      try {
+        aiData = await sendMultiAgentChatMessage(text.trim(), { mode: activeAgentMode });
+      } catch (agentErr) {
+        aiData = await sendChatMessage(text.trim());
+      }
 
       const responseMsg = {
         id: `asst-${Date.now()}`,
         sender: 'assistant',
-        text: aiData.text || aiData.reply,
+        text: aiData.synthesized_directive || aiData.text || aiData.reply,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        liveContext: aiData.liveContext,
-        sources: aiData.sources || [],
-        isInsufficient: aiData.isInsufficient,
+        liveContext: aiData.live_context || aiData.liveContext,
+        sources: aiData.all_citations || aiData.sources || [],
+        isInsufficient: aiData.isInsufficient || false,
+        consensusScore: aiData.consensus_score,
+        deliberationTraces: aiData.deliberation_traces || [],
+        actionPlan: aiData.action_plan || [],
+        primaryAgent: aiData.primary_agent || 'Energy Assistant',
       };
 
       if (aiData.suggestedFollowUps && aiData.suggestedFollowUps.length > 0) {
@@ -164,6 +183,43 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
         >
           <Ionicons name="information-circle-outline" size={20} color={theme.accent} />
         </TouchableOpacity>
+      </View>
+
+      {/* Multi-Agent Operations Mode Bar */}
+      <View style={[styles.agentBarContainer, { backgroundColor: theme.cardBgElevated, borderBottomColor: theme.cardBorder }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.agentBarContent}>
+          {AGENT_MODES.map(mode => {
+            const isSelected = activeAgentMode === mode.id;
+            return (
+              <TouchableOpacity
+                key={mode.id}
+                style={[
+                  styles.agentModeChip,
+                  {
+                    backgroundColor: isSelected ? theme.primary : theme.cardBg,
+                    borderColor: isSelected ? theme.primary : theme.cardBorder,
+                  },
+                ]}
+                onPress={() => setActiveAgentMode(mode.id)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name={mode.icon}
+                  size={13}
+                  color={isSelected ? '#FFFFFF' : theme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.agentModeText,
+                    { color: isSelected ? '#FFFFFF' : theme.textPrimary, fontWeight: isSelected ? '700' : '500' },
+                  ]}
+                >
+                  {mode.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       <ScrollView
@@ -281,6 +337,69 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
                   },
                 ]}
               >
+                {/* Multi-Agent Consensus Score Badge */}
+                {msg.consensusScore !== undefined && (
+                  <View style={[styles.consensusBadge, { backgroundColor: theme.primaryLight, borderColor: theme.primaryBorder }]}>
+                    <Ionicons name="people" size={13} color={theme.primary} />
+                    <Text style={[styles.consensusBadgeText, { color: theme.primary }]}>
+                      Multi-Agent Consensus ({msg.consensusScore}% Agreement)
+                    </Text>
+                  </View>
+                )}
+
+                {/* Collapsible Specialist Deliberations */}
+                {msg.deliberationTraces && msg.deliberationTraces.length > 0 && (
+                  <View style={styles.deliberationsWrap}>
+                    <TouchableOpacity
+                      style={[styles.traceToggleBtn, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]}
+                      onPress={() => setExpandedTraces(prev => ({ ...prev, [msg.id]: !prev[msg.id] }))}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="git-network-outline" size={13} color={theme.accent} />
+                      <Text style={[styles.traceToggleText, { color: theme.textPrimary }]}>
+                        {expandedTraces[msg.id] ? 'Hide' : 'Inspect'} {msg.deliberationTraces.length} Specialist Agent Debates
+                      </Text>
+                      <Ionicons
+                        name={expandedTraces[msg.id] ? 'chevron-up' : 'chevron-down'}
+                        size={13}
+                        color={theme.textMuted}
+                      />
+                    </TouchableOpacity>
+
+                    {expandedTraces[msg.id] && (
+                      <View style={styles.tracesList}>
+                        {msg.deliberationTraces.map((trace, tIdx) => (
+                          <View
+                            key={tIdx}
+                            style={[styles.traceCard, { backgroundColor: theme.cardBgElevated, borderColor: theme.cardBorder }]}
+                          >
+                            <View style={styles.traceHeader}>
+                              <Ionicons name="shield-checkmark" size={13} color={theme.primary} />
+                              <Text style={[styles.traceAgentName, { color: theme.textPrimary }]}>
+                                {trace.agent_name}
+                              </Text>
+                              <Text style={[styles.traceRole, { color: theme.textMuted }]}>
+                                · {trace.agent_role}
+                              </Text>
+                            </View>
+                            <Text style={[styles.tracePerspective, { color: theme.textSecondary }]}>
+                              {trace.perspective}
+                            </Text>
+                            {trace.recommended_action ? (
+                              <View style={[styles.traceActionBox, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}>
+                                <Text style={[styles.traceActionLabel, { color: theme.accent }]}>Mandate:</Text>
+                                <Text style={[styles.traceActionText, { color: theme.textPrimary }]}>
+                                  {trace.recommended_action}
+                                </Text>
+                              </View>
+                            ) : null}
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                )}
+
                 <Text style={[styles.assistantText, { color: theme.textPrimary }]}>
                   {msg.text}
                 </Text>
@@ -760,5 +879,101 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+  },
+  agentBarContainer: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+  },
+  agentBarContent: {
+    gap: 8,
+  },
+  agentModeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  agentModeText: {
+    fontSize: 12,
+  },
+  consensusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+  },
+  consensusBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  deliberationsWrap: {
+    marginBottom: 10,
+  },
+  traceToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  traceToggleText: {
+    fontSize: 11,
+    fontWeight: '600',
+    flex: 1,
+    marginLeft: 6,
+  },
+  tracesList: {
+    marginTop: 8,
+    gap: 6,
+  },
+  traceCard: {
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 4,
+  },
+  traceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  traceAgentName: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  traceRole: {
+    fontSize: 10,
+  },
+  tracePerspective: {
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  traceActionBox: {
+    marginTop: 4,
+    padding: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 4,
+  },
+  traceActionLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  traceActionText: {
+    fontSize: 10,
+    flex: 1,
+    lineHeight: 14,
   },
 });

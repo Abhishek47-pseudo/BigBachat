@@ -5,14 +5,19 @@ A full-stack, AI-powered electricity demand monitoring and forecasting platform 
 ## System Architecture
 
 - **Backend**: **FastAPI** (Python 3.12, Uvicorn, SQLAlchemy, Groq SDK, Pydantic)
+- **Multi-Agent Network**: Autonomous specialist agents (**Grid Dispatcher**, **Revenue & Tamper Investigator**, **Regulatory Economist**, **Forecasting Analyst**) coordinated by **EnergySupervisorOrchestrator** with consensus scoring
 - **AI / LLM Layer**: **Groq API** (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`) with **Retrieval-Augmented Generation (RAG)**
 - **Database**: PostgreSQL (Docker) with automatic SQLite local fallback
 - **Frontend / Dashboard**: React Native (Expo SDK 57)
-- **ML / Analytics**: XGBoost / Statistical Baselines, Z-score Anomaly Detection
+- **ML / Analytics**: XGBoost Quantile Regression, Isolation Forest Anomaly Detection
 
 ## Documentation
-- [Design & Architecture](./design.md)
-- [Feature Specifications](./features.md)
+- [Final Academic Project Report & Thesis (8 Chapters)](./docs/PROJECT_REPORT.md)
+- [Viva Voce Defense & Question Bank Guide](./docs/VIVA_DEFENSE_PREP.md)
+- [Final Academic Presentation Deck (15 Slides & Script)](./docs/PRESENTATION_DECK.md)
+- [Design & Architecture Specification](./design.md)
+- [Feature Specifications Checklist](./features.md)
+- [Master Roadmap & Sprint Progress Checklist](./ROADMAP_CHECKLIST.md)
 - [FastAPI Interactive Swagger Docs](http://localhost:3000/docs) (when server is running)
 
 ---
@@ -105,3 +110,17 @@ npm start
 | `/api/meters` | `GET` | Registered smart meters and current operational states |
 | `/api/meters/{id}` | `GET` | Detailed meter telemetry and cumulative energy |
 | `/api/readings` | `POST` | Ingestion pipeline for smart meter interval readings |
+
+### Multi-Agent Operations Network (Phase 14)
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/agents/registry` | `GET` | Registered autonomous specialist agents, focus domains, and statutory codes |
+| `/api/agents/chat` | `POST` | Multi-Agent collaborative chat with dynamic intent routing & consensus scoring |
+| `/api/agents/collaborative-rca` | `POST` | Multi-Agent Root Cause Analysis synthesizing operational, forensic, and economic audits |
+| `/api/agents/forecast-consensus` | `POST` | Multi-Agent forecast peak review fusing ML uncertainty with reserve & tariff dispatch |
+
+### Run Multi-Agent System Demonstration
+Experience the full multi-agent deliberation, intent routing, and collaborative consensus in your terminal:
+```bash
+python scripts/demonstrate_multi_agents.py
+```
