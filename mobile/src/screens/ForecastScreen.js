@@ -12,12 +12,15 @@ import Header from '../components/Header';
 import SegmentedControl from '../components/SegmentedControl';
 import ForecastChart from '../components/ForecastChart';
 import { FORECAST_DATA, MODEL_INFO } from '../data/mockData';
+import { getForecastInsightsAI } from '../services/api';
 
 export default function ForecastScreen() {
   const { theme } = useTheme();
   const [range, setRange] = useState('24h');
   const [viewMode, setViewMode] = useState('chart'); // 'chart' | 'table'
   const [modelInfoExpanded, setModelInfoExpanded] = useState(false);
+  const [aiInsights, setAiInsights] = useState(null);
+  const [loadingInsights, setLoadingInsights] = useState(false);
 
   const rangeOptions = [
     { label: '24 Hours', value: '24h' },
@@ -240,6 +243,118 @@ export default function ForecastScreen() {
               </View>
             </View>
           )}
+        </View>
+
+        {/* AI Load Advisory & Tariff Optimization Card */}
+        <View
+          style={[
+            styles.collapsibleCard,
+            {
+              backgroundColor: theme.cardBg,
+              borderColor: theme.primaryBorder,
+            },
+          ]}
+        >
+          <View style={styles.collapsibleHeader}>
+            <View style={styles.collapsibleTitleRow}>
+              <View style={[styles.modelIcon, { backgroundColor: theme.primaryLight }]}>
+                <Ionicons name="sparkles" size={18} color={theme.primary} />
+              </View>
+              <View>
+                <Text style={[styles.modelTitle, { color: theme.textPrimary }]}>
+                  AI Peak Advisory &amp; Tariff Optimization
+                </Text>
+                <Text style={[styles.modelSubtitle, { color: theme.textSecondary }]}>
+                  Powered by Groq LLM &amp; Tariff Schedule FY25
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 10 }}>
+            {aiInsights ? (
+              <View style={{ gap: 10 }}>
+                <View style={[styles.baselineNote, { backgroundColor: theme.cardHover }]}>
+                  <Ionicons name="alert-circle-outline" size={16} color={theme.warning} />
+                  <Text style={[styles.baselineText, { color: theme.textPrimary }]}>
+                    {aiInsights.peakRiskAssessment}
+                  </Text>
+                </View>
+
+                <View style={{ gap: 4 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: theme.accent }}>
+                    RECOMMENDED LOAD-SHIFTING
+                  </Text>
+                  <Text style={{ fontSize: 13, color: theme.textPrimary, lineHeight: 18 }}>
+                    {aiInsights.recommendedShiftingHours}
+                  </Text>
+                </View>
+
+                <View style={{ gap: 4 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: theme.success }}>
+                    TARIFF IMPACT &amp; SAVINGS
+                  </Text>
+                  <Text style={{ fontSize: 13, color: theme.textSecondary, lineHeight: 18 }}>
+                    {aiInsights.tariffImpact}
+                  </Text>
+                </View>
+
+                {aiInsights.operationalChecklist && (
+                  <View style={{ gap: 4, marginTop: 4 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textMuted }}>
+                      ACTION CHECKLIST:
+                    </Text>
+                    {aiInsights.operationalChecklist.map((item, idx) => (
+                      <View key={idx} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                        <Ionicons name="checkmark-circle-outline" size={14} color={theme.primary} style={{ marginTop: 2 }} />
+                        <Text style={{ flex: 1, fontSize: 12, color: theme.textPrimary, lineHeight: 17 }}>
+                          {item}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={{
+                  backgroundColor: theme.primary,
+                  paddingVertical: 10,
+                  borderRadius: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+                disabled={loadingInsights}
+                onPress={async () => {
+                  setLoadingInsights(true);
+                  try {
+                    const data = await getForecastInsightsAI(range, summary);
+                    setAiInsights(data);
+                  } catch (e) {
+                    setAiInsights({
+                      peakRiskAssessment: `Peak load of ${summary.peakMW} MW at ${summary.peakTime} exceeds day-ahead baseline.`,
+                      recommendedShiftingHours: 'Shift discretionary loads to 02:00–06:00 and 11:00–14:00.',
+                      tariffImpact: 'Mitigates +25% ToD peak surcharges between 18:00 and 22:00.',
+                      operationalChecklist: [
+                        'Pre-cool facility before 17:00',
+                        'Dispatch BESS battery storage during 18:30 ramp',
+                        'Confirm spinning reserve at Western Substation',
+                      ],
+                    });
+                  } finally {
+                    setLoadingInsights(false);
+                  }
+                }}
+              >
+                <Ionicons name="bulb-outline" size={16} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
+                  {loadingInsights ? 'Analyzing Forecast...' : 'Generate AI Peak Advisory'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
       </ScrollView>
     </View>

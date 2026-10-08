@@ -252,6 +252,28 @@ export const DOCUMENT_SOURCES = {
     author: 'Electricity Distribution Company',
     docType: 'Regulatory Tariff Filing',
   },
+  'src-4': {
+    id: 'src-4',
+    title: 'Smart Meter Telemetry & Power Quality Code',
+    page: 12,
+    section: 'Section 5.3: Voltage Sag/Swell & Power Factor Compliance',
+    excerpt:
+      'Grid nominal single-phase voltage is 230V ± 6% (safe operational band 216.2V to 243.8V). Operational power factor must remain above 0.90 lag; falling below 0.85 incurs utility reactive penalty surcharges. Persistent 0 kWh with active bus voltage indicates potential phase tampering, meter bypass, or localized circuit isolation.',
+    publishedDate: 'February 2025',
+    author: 'Central Electricity Authority (CEA)',
+    docType: 'Technical Code & Compliance Manual',
+  },
+  'src-5': {
+    id: 'src-5',
+    title: 'Renewable Integration & BESS Dispatch Framework',
+    page: 38,
+    section: 'Section 3.1: Evening Ramp Smoothing & BESS Dispatch',
+    excerpt:
+      'Rapid solar photovoltaic generation drop-off between 17:30 and 19:30 (duck curve transition) creates steep net-load ramps up to 450 MW/hour. Utility-scale Battery Energy Storage Systems (BESS) must discharge at a minimum 0.8C rate during this ramp window to maintain grid frequency at 50.00 Hz (±0.05 Hz) and suppress frequency excursions.',
+    publishedDate: 'December 2024',
+    author: 'Grid Controller of India (POSOCO)',
+    docType: 'Grid Integration Study',
+  },
 };
 
 // Initial chat conversation history

@@ -1,0 +1,117 @@
+import { Platform } from 'react-native';
+
+// Default backend URL: 
+// On Web / iOS Simulator: http://localhost:3000/api
+// On Android Emulator: http://10.0.2.2:3000/api
+// For Physical devices over LAN: update IP to match host machine (e.g. 192.168.x.x:3000/api)
+export const API_BASE_URL =
+  Platform.OS === 'android'
+    ? 'http://10.0.2.2:3000/api'
+    : 'http://localhost:3000/api';
+
+/**
+ * Send chat message to Groq-powered FastAPI backend
+ */
+export async function sendChatMessage(message, options = {}) {
+  const { meterId, context, history } = options;
+  try {
+    const res = await fetch(`${API_BASE_URL}/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message,
+        meterId,
+        context,
+        history,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Server returned ${res.status}: ${errText}`);
+    }
+
+    const data = await res.json();
+    return {
+      text: data.text || data.reply,
+      reply: data.reply || data.text,
+      sources: data.sources || [],
+      liveContext: data.liveContext || null,
+      isInsufficient: data.isInsufficient || false,
+      suggestedFollowUps: data.suggestedFollowUps || [],
+      modelUsed: data.modelUsed,
+    };
+  } catch (err) {
+    console.warn('[API] sendChatMessage failed, falling back to local reasoning:', err);
+    throw err;
+  }
+}
+
+/**
+ * Request AI Root Cause Analysis (RCA) on an anomaly
+ */
+export async function explainAnomalyWithAI(anomalyData) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/ai/explain-anomaly`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(anomalyData),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] explainAnomaly failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Request predictive AI insights on demand forecast
+ */
+export async function getForecastInsightsAI(range = '24h', summary = null) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/ai/forecast-insights`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ range, summary }),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getForecastInsightsAI failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Request smart meter power quality and tamper diagnostic
+ */
+export async function getMeterDiagnostic(meterId) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/ai/meter-diagnostic/${meterId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getMeterDiagnostic failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Check AI engine health and active Groq model
+ */
+export async function getAIHealth() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/ai/health`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    return { status: 'OFFLINE', groqConfigured: false };
+  }
+}

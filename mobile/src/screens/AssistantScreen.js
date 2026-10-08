@@ -16,6 +16,7 @@ import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import SourceCitationModal from '../components/SourceCitationModal';
 import { DOCUMENT_SOURCES, INITIAL_CHAT_MESSAGES } from '../data/mockData';
+import { sendChatMessage } from '../services/api';
 
 export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
   const { theme } = useTheme();
@@ -35,13 +36,13 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
     }
   }, [initialQuery]);
 
-  const suggestedChips = [
+  const [suggestedChips, setSuggestedChips] = useState([
     'Why was demand high yesterday?',
     'What causes peak electricity demand?',
     'What does the documentation say about peak demand management?',
-  ];
+  ]);
 
-  const handleSendMessage = textToSend => {
+  const handleSendMessage = async textToSend => {
     const text = textToSend || inputText;
     if (!text.trim()) return;
 
@@ -60,10 +61,28 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
     // Scroll to bottom
     setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
 
-    // AI Response simulation logic
-    setTimeout(() => {
-      setIsSearching(false);
+    try {
+      // Call Groq AI via FastAPI Backend
+      const aiData = await sendChatMessage(text.trim());
 
+      const responseMsg = {
+        id: `asst-${Date.now()}`,
+        sender: 'assistant',
+        text: aiData.text || aiData.reply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        liveContext: aiData.liveContext,
+        sources: aiData.sources || [],
+        isInsufficient: aiData.isInsufficient,
+      };
+
+      if (aiData.suggestedFollowUps && aiData.suggestedFollowUps.length > 0) {
+        setSuggestedChips(aiData.suggestedFollowUps);
+      }
+
+      setMessages(prev => [...prev, responseMsg]);
+    } catch (err) {
+      console.warn('Backend call failed, using grounded local knowledge:', err);
+      // Grounded fallback
       const lower = text.toLowerCase();
       let responseMsg;
 
@@ -90,16 +109,6 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           sources: ['src-2', 'src-3'],
         };
-      } else if (lower.includes('insufficient') || lower.includes('nuclear') || lower.includes('random')) {
-        // Demonstrate Insufficient Information State
-        responseMsg = {
-          id: `asst-${Date.now()}`,
-          sender: 'assistant',
-          isInsufficient: true,
-          text:
-            'The indexed regulatory filings and grid operating manuals do not contain sufficient evidence to answer this question. Please rephrase your query focusing on regional grid demand, ToD tariffs, or telemetry deviations.',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
       } else {
         responseMsg = {
           id: `asst-${Date.now()}`,
@@ -117,8 +126,10 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
       }
 
       setMessages(prev => [...prev, responseMsg]);
+    } finally {
+      setIsSearching(false);
       setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
-    }, 1200);
+    }
   };
 
   const handleRetry = () => {
