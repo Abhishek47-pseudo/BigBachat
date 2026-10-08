@@ -57,6 +57,13 @@ def detect_anomalies(data: Union[pd.DataFrame, List[Dict[str, Any]], Dict[str, A
             else:
                 df[col] = 0.0
 
+    # Impute missing or null telemetry data
+    df["rolling_mean_24h"] = pd.to_numeric(df["rolling_mean_24h"], errors="coerce").fillna(6500.0)
+    df["demand_mw"] = pd.to_numeric(df["demand_mw"], errors="coerce").fillna(df["rolling_mean_24h"])
+    df["rolling_std_24h"] = pd.to_numeric(df["rolling_std_24h"], errors="coerce").fillna(150.0)
+    df["hour"] = pd.to_numeric(df["hour"], errors="coerce").fillna(12).astype(int)
+    df["day_of_week"] = pd.to_numeric(df["day_of_week"], errors="coerce").fillna(2).astype(int)
+
     # Derive relative features
     expected = df["rolling_mean_24h"].replace(0, np.nan).fillna(df["demand_mw"])
     df["deviation_pct"] = ((df["demand_mw"] - expected) / expected) * 100.0
