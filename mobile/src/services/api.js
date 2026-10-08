@@ -115,3 +115,32 @@ export async function getAIHealth() {
     return { status: 'OFFLINE', groqConfigured: false };
   }
 }
+
+/**
+ * Fetch dynamic demand forecast from XGBoost engine
+ */
+export async function getDemandForecast(range = '24h') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/demand/forecast?range=${range}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getDemandForecast failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch model evaluation benchmark metrics
+ */
+export async function getForecastingMetrics() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/demand/metrics`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getForecastingMetrics failed:', err);
+    throw err;
+  }
+}
+

@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from database import get_db, InstantaneousReading
-from services.rag import query_energy_assistant
+from services.rag import query_energy_assistant, get_rag_health_status
 
 router = APIRouter(prefix="/api", tags=["Chat & Intelligence"])
 
@@ -13,6 +13,15 @@ class ChatMessageRequest(BaseModel):
     meterId: Optional[str] = None
     context: Optional[Dict[str, Any]] = None
     history: Optional[List[Dict[str, str]]] = None
+
+
+@router.get("/ai/health")
+def ai_health_endpoint():
+    """
+    Diagnostic endpoint exposing FAISS Vector Store health, chunk count,
+    embedding model, dimension, and Groq LLM integration status.
+    """
+    return get_rag_health_status()
 
 
 @router.post("/chat")

@@ -1,7 +1,12 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Optional, Dict, Any, List
-from services.anomaly_detection import explain_anomaly_rca
+from typing import Optional, Dict, Any, List, Union
+from services.anomaly_detection import (
+    explain_anomaly_rca,
+    detect_anomalies,
+    get_persisted_anomalies,
+    get_anomaly_metrics,
+)
 
 router = APIRouter(prefix="/api", tags=["Anomalies"])
 
@@ -19,62 +24,43 @@ class ExplainAnomalyRequest(BaseModel):
     rollingStd: Optional[float] = 140
 
 
+class DetectAnomalyInput(BaseModel):
+    demand_mw: float
+    rolling_mean_24h: Optional[float] = None
+    rolling_std_24h: Optional[float] = 150.0
+    hour: Optional[int] = 12
+    day_of_week: Optional[int] = 2
+
+
 @router.get("/anomalies")
-def get_anomalies_list():
-    """List detected telemetry anomalies with statistical parameters."""
-    return [
-        {
-            "id": "anom-1",
-            "date": "20 Sep",
-            "time": "14:30",
-            "fullTimestamp": "20 Sep 2026, 14:30",
-            "actualDemand": 7420,
-            "expectedDemand": 6850,
-            "deviationPercent": 8.3,
-            "severity": "High",
-            "score": 0.88,
-            "reviewed": False,
-            "dayOfWeek": "Sunday",
-            "rollingMean": 6820,
-            "rollingStd": 140,
-            "zScore": 4.28,
-            "explanationQuery": "Why was demand high today at 14:30 (7,420 MW vs 6,850 MW)?",
-        },
-        {
-            "id": "anom-2",
-            "date": "20 Sep",
-            "time": "18:45",
-            "fullTimestamp": "20 Sep 2026, 18:45",
-            "actualDemand": 8110,
-            "expectedDemand": 7550,
-            "deviationPercent": 7.4,
-            "severity": "High",
-            "score": 0.82,
-            "reviewed": False,
-            "dayOfWeek": "Sunday",
-            "rollingMean": 7490,
-            "rollingStd": 150,
-            "zScore": 4.13,
-            "explanationQuery": "Explain evening peak anomaly on 20 Sep at 18:45 when demand reached 8,110 MW",
-        },
-        {
-            "id": "anom-3",
-            "date": "19 Sep",
-            "time": "15:15",
-            "fullTimestamp": "19 Sep 2026, 15:15",
-            "actualDemand": 7050,
-            "expectedDemand": 6780,
-            "deviationPercent": 4.0,
-            "severity": "Medium",
-            "score": 0.54,
-            "reviewed": True,
-            "dayOfWeek": "Saturday",
-            "rollingMean": 6750,
-            "rollingStd": 130,
-            "zScore": 2.31,
-            "explanationQuery": "What caused the moderate deviation on 19 Sep at 15:15?",
-        },
-    ]
+def get_anomalies_list(limit: int = 50):
+    """
+    List verified telemetry anomalies detected by the Isolation Forest model
+    with timestamps, deviations, Z-scores, and severity tiers.
+    """
+    return get_persisted_anomalies(limit=limit)
+
+
+@router.post("/anomalies/detect")
+def detect_anomalies_endpoint(payload: Union[DetectAnomalyInput, List[DetectAnomalyInput]]):
+    """
+    Real-time Isolation Forest Anomaly Scoring.
+    Accepts single or batched telemetry readings and returns continuous anomaly scores
+    [0.0 to 1.0], anomaly flags, and severity categories.
+    """
+    if isinstance(payload, list):
+        data = [item.model_dump() for item in payload]
+    else:
+        data = payload.model_dump()
+    return detect_anomalies(data)
+
+
+@router.get("/anomalies/metrics")
+def get_anomaly_metrics_endpoint():
+    """
+    Retrieve Isolation Forest evaluation metrics (Precision, Recall, F1, 3-sigma concordance).
+    """
+    return get_anomaly_metrics()
 
 
 @router.post("/ai/explain-anomaly")

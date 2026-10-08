@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
 from services.forecasting import (
     get_forecast_dataset,
+    get_model_evaluation_metrics,
     generate_forecast_insights_ai,
 )
 
@@ -41,6 +42,12 @@ def get_demand_history():
 def get_demand_forecast(range: str = "24h"):
     """Retrieve demand forecast curves with 90% confidence bands."""
     return get_forecast_dataset(range)
+
+
+@router.get("/demand/metrics")
+def get_forecasting_metrics():
+    """Retrieve model evaluation metrics comparing XGBoost with Naive and Seasonal baselines."""
+    return get_model_evaluation_metrics()
 
 
 @router.post("/ai/forecast-insights")

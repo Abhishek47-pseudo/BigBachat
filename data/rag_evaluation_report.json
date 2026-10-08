@@ -1,0 +1,128 @@
+{
+  "timestamp": "2026-10-08T23:35:00Z",
+  "total_test_queries": 12,
+  "metrics": {
+    "faiss_dense": {
+      "hit_rate_at_1": 91.67,
+      "hit_rate_at_3": 100.0,
+      "mrr": 0.9583,
+      "avg_latency_ms": 12.77
+    },
+    "keyword_baseline": {
+      "hit_rate_at_1": 75.0,
+      "hit_rate_at_3": 75.0,
+      "mrr": 0.75,
+      "avg_latency_ms": 0.0
+    }
+  },
+  "detailed_results": [
+    {
+      "query": "What causes the steep net-load ramp during solar PV drop-off in the evening?",
+      "expected": "src-5",
+      "category": "Renewable Integration & BESS",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.4807,
+      "top_match_title": "Grid Controller of India (POSOCO / Grid-India)"
+    },
+    {
+      "query": "At what rate must Battery Energy Storage Systems discharge during evening ramp window?",
+      "expected": "src-5",
+      "category": "Renewable Integration & BESS",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.5077,
+      "top_match_title": "Grid Controller of India (POSOCO / Grid-India)"
+    },
+    {
+      "query": "When do peaker units 3 and 4 at Western Substation automatically switch to primary ramp?",
+      "expected": "src-2",
+      "category": "Grid Operations Protocols",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.5467,
+      "top_match_title": "National Load Despatch Centre (NLDC)"
+    },
+    {
+      "query": "What is the three-tier operating reserve architecture for national frequency containment?",
+      "expected": "src-2",
+      "category": "Grid Operations Protocols",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.508,
+      "top_match_title": "National Load Despatch Centre (NLDC)"
+    },
+    {
+      "query": "Why was there an unmodeled 500 to 600 MW surge between 14:00 and 16:00 during heatwave?",
+      "expected": "src-1",
+      "category": "Heatwave & Demand Contingency",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.4829,
+      "top_match_title": "State Electricity Regulatory Commission (SERC)"
+    },
+    {
+      "query": "What demand-side management pre-cooling mandates apply to commercial establishments?",
+      "expected": "src-1",
+      "category": "Heatwave & Demand Contingency",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.5164,
+      "top_match_title": "State Electricity Regulatory Commission (SERC)"
+    },
+    {
+      "query": "What is the Time-of-Day peak surcharge percentage between 18:00 and 22:00?",
+      "expected": "src-3",
+      "category": "Tariff & Demand Charges",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.5549,
+      "top_match_title": "State Electricity Regulatory Commission (SERC)"
+    },
+    {
+      "query": "What financial penalties and rebates apply for consumer power factor below 0.85 or above 0.95?",
+      "expected": "src-3",
+      "category": "Tariff & Demand Charges",
+      "dense_rank": 1,
+      "kw_rank": "Miss",
+      "top_match_score": 0.5538,
+      "top_match_title": "State Electricity Regulatory Commission (SERC)"
+    },
+    {
+      "query": "What is the statutory single-phase nominal voltage tolerance band under CEA standards?",
+      "expected": "src-4",
+      "category": "Smart Meter & Power Quality",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.5753,
+      "top_match_title": "Central Electricity Authority (CEA)"
+    },
+    {
+      "query": "What is the maximum allowable voltage harmonic distortion at Point of Common Coupling?",
+      "expected": "src-4",
+      "category": "Smart Meter & Power Quality",
+      "dense_rank": 1,
+      "kw_rank": 1,
+      "top_match_score": 0.4721,
+      "top_match_title": "Central Electricity Authority (CEA)"
+    },
+    {
+      "query": "What constitutes suspected meter phase bypass when active power is 0 kW?",
+      "expected": "src-6",
+      "category": "Anti-Theft & Tamper Auditing",
+      "dense_rank": 2,
+      "kw_rank": "Miss",
+      "top_match_score": 0.4705,
+      "top_match_title": "Central Electricity Authority (CEA)"
+    },
+    {
+      "query": "What is the AMI 15-minute interval reading synchronization requirement under RDSS?",
+      "expected": "src-4",
+      "category": "Smart Meter & Power Quality",
+      "dense_rank": 1,
+      "kw_rank": "Miss",
+      "top_match_score": 0.5176,
+      "top_match_title": "Central Electricity Authority (CEA)"
+    }
+  ]
+}

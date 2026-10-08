@@ -66,16 +66,45 @@ ENERGY_KNOWLEDGE_BASE: List[Dict[str, Any]] = [
 ]
 
 
+from services.vector_store import VectorStoreService
+
 def retrieve_relevant_docs(query: str, limit: int = 3) -> List[Dict[str, Any]]:
-    """Score and retrieve documents matching keywords in query."""
+    """
+    Step 5.3 Deliverable:
+    Dense semantic retrieval using FAISS IndexFlatIP (cosine similarity)
+    and SentenceTransformers (all-MiniLM-L6-v2), with fallback to keyword scoring.
+    """
+    try:
+        vector_service = VectorStoreService.get_instance()
+        results = vector_service.search(query, limit=limit)
+        if results:
+            formatted = []
+            for r in results:
+                formatted.append({
+                    "id": r.get("parent_doc_id", r.get("id", "src-doc")),
+                    "chunk_id": r.get("id"),
+                    "title": r.get("title", "Energy Regulation"),
+                    "page": r.get("page", 1),
+                    "section": r.get("section", "General"),
+                    "excerpt": r.get("text", r.get("excerpt", "")),
+                    "author": r.get("author", "Central Regulatory Authority"),
+                    "docType": r.get("docType", "Technical Code"),
+                    "similarity": r.get("similarity", 0.0),
+                    "score": r.get("score", 0.0),
+                })
+            return formatted
+    except Exception as e:
+        print(f"[RAG] Vector store retrieval notice: {e}, falling back to keyword matcher.")
+
+    # Fallback keyword scorer across static knowledge base
     normalized = query.lower()
     scored = []
     for doc in ENERGY_KNOWLEDGE_BASE:
         score = 0
-        for kw in doc["keywords"]:
+        for kw in doc.get("keywords", []):
             if kw in normalized:
                 score += 3
-        title_words = f"{doc['title']} {doc['section']}".lower().split()
+        title_words = f"{doc.get('title', '')} {doc.get('section', '')}".lower().split()
         for word in title_words:
             if len(word) > 3 and word in normalized:
                 score += 2
@@ -86,6 +115,31 @@ def retrieve_relevant_docs(query: str, limit: int = 3) -> List[Dict[str, Any]]:
     if matches:
         return matches[:limit]
     return [doc for _, doc in scored[:2]]
+
+
+def get_rag_health_status() -> Dict[str, Any]:
+    """Inspect status of FAISS Vector Store, Embeddings, and Groq LLM integration."""
+    try:
+        vs_stats = VectorStoreService.get_instance().get_stats()
+    except Exception as e:
+        vs_stats = {"status": "ERROR", "error": str(e)}
+
+    groq_configured = bool(
+        os.getenv("GROQ_API_KEY")
+        or os.getenv("groq")
+        or os.getenv("GROQ_KEY")
+    )
+
+    return {
+        "status": "OPERATIONAL" if vs_stats.get("status") == "READY" else "DEGRADED",
+        "vector_store": vs_stats,
+        "llm_engine": {
+            "provider": "Groq",
+            "model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+            "api_key_configured": groq_configured,
+        },
+        "regulatory_documents_indexed": len(ENERGY_KNOWLEDGE_BASE),
+    }
 
 
 def get_groq_client():
@@ -112,10 +166,26 @@ def query_energy_assistant(
     query = message.strip()
     lower = query.lower()
 
-    # Telemetry baseline
-    current_demand = context.get("currentDemand", "7,420 MW") if context else "7,420 MW"
-    expected_demand = context.get("expectedDemand", "6,850 MW") if context else "6,850 MW"
-    deviation = context.get("deviation", "+8.3%") if context else "+8.3%"
+    # Dynamic Live Pipeline Binding: Auto-route newly trained model outputs into prompt context
+    if not context or "currentDemand" not in context:
+        try:
+            from services.forecasting import get_forecast_dataset
+            fc_data = get_forecast_dataset("24h")
+            summary = fc_data.get("summary", {})
+            peak_mw = summary.get("peakMW", 7420)
+            avg_mw = summary.get("averageMW", 6850)
+            chg_pct = summary.get("changePercent", 8.3)
+            current_demand = f"{peak_mw:,} MW"
+            expected_demand = f"{avg_mw:,} MW"
+            deviation = f"+{chg_pct}%" if chg_pct >= 0 else f"{chg_pct}%"
+        except Exception:
+            current_demand = "7,420 MW"
+            expected_demand = "6,850 MW"
+            deviation = "+8.3%"
+    else:
+        current_demand = context.get("currentDemand", "7,420 MW")
+        expected_demand = context.get("expectedDemand", "6,850 MW")
+        deviation = context.get("deviation", "+8.3%")
 
     relevant_docs = retrieve_relevant_docs(query, limit=3)
     docs_text = "\n\n".join(
