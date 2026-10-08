@@ -15,17 +15,27 @@ dist/
 build/
 web-build/
 *.tsbuildinfo
+.eslintcache
+.cache/
 
-# Expo & Mobile
+# Expo & Mobile (React Native)
 mobile/.expo/
 .expo/
+.expo-shared/
 expo-env.d.ts
+/ios/
+/android/
+mobile/ios/
+mobile/android/
 .kotlin/
 *.orig.*
 *.jks
 *.p8
 *.p12
 *.key
+*.pem
+*.crt
+*.cer
 *.mobileprovision
 .metro-health-check*
 
@@ -35,12 +45,22 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
 .pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.eggs/
+
+# Database & Local Dumps
+*.sqlite
+*.sqlite3
+*.db
+*.dump
 
 # Logs & Debug
 logs
@@ -56,3 +76,4 @@ lerna-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+.claude/
