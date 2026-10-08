@@ -46,6 +46,24 @@ def root():
     }
 
 
+@app.get("/healthz")
+def healthz():
+    """Liveness & readiness probe for Docker / Kubernetes container orchestration."""
+    from database import engine
+    db_status = "UP"
+    try:
+        with engine.connect() as conn:
+            pass
+    except Exception:
+        db_status = "DEGRADED"
+
+    return {
+        "status": "HEALTHY" if db_status == "UP" else "DEGRADED",
+        "database": db_status,
+        "service": "bigbachat-backend",
+    }
+
+
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "3000"))
     print(f"Starting FastAPI server on port {port}...")

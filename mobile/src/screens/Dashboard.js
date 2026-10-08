@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, ScrollView, RefreshControl } from 'react-native';
 
-const API_URL = 'http://localhost:3000/api'; // In mobile, localhost might refer to the device itself. For Android emulator, use 10.0.2.2. For now, we will handle this in an API utility.
+import { API_BASE_URL } from '../services/api';
+
 const METER_ID = 'MTR-982314-X';
 
 export default function Dashboard() {
@@ -11,8 +12,7 @@ export default function Dashboard() {
 
   const fetchData = async () => {
     try {
-      // Use local LAN IP so it works on both emulator and physical devices
-      const res = await fetch(`http://192.168.1.8:3000/api/meters/${METER_ID}`);
+      const res = await fetch(`${API_BASE_URL}/meters/${METER_ID}`);
       const data = await res.json();
       setMeterData(data);
     } catch (error) {

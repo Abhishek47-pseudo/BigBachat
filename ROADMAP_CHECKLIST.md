@@ -21,8 +21,8 @@
 | **Phase 9** | Dashboard & Mobile UI (React Native / Expo) | ✅ Completed | 90% |
 | **Phase 10** | Integration & System Testing | ✅ Completed | 100% |
 | **Phase 11** | Academic Evaluation & Benchmarking | ✅ Completed | 100% |
-| **Phase 12** | Containerization & Deployment | ⏳ Pending | 30% |
-| **Phase 13** | Documentation, Project Report & Viva Prep | 🔄 In Progress | 45% |
+| **Phase 12** | Containerization & Deployment | ✅ Completed | 100% |
+| **Phase 13** | Documentation, Project Report & Viva Prep | 🔄 In Progress | 55% |
 
 ---
 
@@ -302,13 +302,23 @@ Phase 13 → Documentation + Viva Defense
 **Goal**: Package the entire system into reproducible containers.
 
 - [x] **Database Container**:
-  - [x] PostgreSQL service defined in [docker-compose.yml](file:///d:/PBL%20VII/docker-compose.yml).
-- [ ] **Backend Container**:
-  - [ ] Write `Dockerfile` for FastAPI backend (Python 3.12, Uvicorn, scikit-learn, joblib).
-- [ ] **Frontend Deployment**:
-  - [ ] Expo Web build containerization / static hosting.
-- [ ] **Multi-Container Orchestration**:
-  - [ ] Unified `docker-compose.yml` linking Postgres, FastAPI, and Frontend.
+  - [x] PostgreSQL 15 Alpine service defined in [docker-compose.yml](file:///d:/PBL%20VII/docker-compose.yml).
+  - [x] Automated schema and seed initialization via [docker/init-db.sql](file:///d:/PBL%20VII/docker/init-db.sql).
+  - [x] Persistent named volume (`postgres_data`) and `pg_isready` healthcheck.
+- [x] **Backend Container**:
+  - [x] Multi-stage / optimized `Dockerfile` for FastAPI backend ([backend/Dockerfile](file:///d:/PBL%20VII/backend/Dockerfile)) on Python 3.12-slim.
+  - [x] System OpenMP / C++ runtime libraries (`libgomp1`, `gcc`) for XGBoost, FAISS, and sentence-transformers.
+  - [x] Container liveness & readiness probe at `/healthz` verifying database connectivity.
+  - [x] Production Uvicorn ASGI server with configurable worker ports and environment variables.
+- [x] **Frontend Deployment**:
+  - [x] Multi-stage Docker build ([mobile/Dockerfile](file:///d:/PBL%20VII/mobile/Dockerfile)) bundling Expo Web via `node:20-alpine` (`npx expo export -p web`) into lightweight `nginx:1.25-alpine`.
+  - [x] High-performance Nginx configuration ([mobile/nginx.conf](file:///d:/PBL%20VII/mobile/nginx.conf)) with Gzip compression and Single Page Application (SPA) fallback routing.
+  - [x] Built-in `/api/` reverse proxy forwarding to `http://backend:3000/api/`, eliminating cross-origin resource sharing (CORS) friction.
+- [x] **Multi-Container Orchestration**:
+  - [x] Unified [docker-compose.yml](file:///d:/PBL%20VII/docker-compose.yml) orchestrating `db`, `backend`, `frontend`, and optional `simulator` profile.
+  - [x] Health-check dependency trees (`backend` waits for `db: service_healthy`, `frontend` waits for `backend: service_healthy`).
+  - [x] Isolated bridge network (`edemand_net`) and configuration templating via [.env.example](file:///d:/PBL%20VII/.env.example).
+  - [x] Automated verification test suite ([scripts/verify_docker_setup.py](file:///d:/PBL%20VII/scripts/verify_docker_setup.py)) passing 100%.
 
 ---
 

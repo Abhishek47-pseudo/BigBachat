@@ -1,13 +1,17 @@
 import { Platform } from 'react-native';
 
-// Default backend URL: 
-// On Web / iOS Simulator: http://localhost:3000/api
-// On Android Emulator: http://10.0.2.2:3000/api
-// For Physical devices over LAN: update IP to match host machine (e.g. 192.168.x.x:3000/api)
+// Default backend URL:
+// 1. Process environment override (EXPO_PUBLIC_API_URL)
+// 2. On Web (production / reverse-proxy): '/api'
+// 3. On Android Emulator: 'http://10.0.2.2:3000/api'
+// 4. On iOS Simulator / Desktop: 'http://localhost:3000/api'
 export const API_BASE_URL =
-  Platform.OS === 'android'
+  process.env.EXPO_PUBLIC_API_URL ||
+  (Platform.OS === 'web'
+    ? '/api'
+    : Platform.OS === 'android'
     ? 'http://10.0.2.2:3000/api'
-    : 'http://localhost:3000/api';
+    : 'http://localhost:3000/api');
 
 /**
  * Send chat message to Groq-powered FastAPI backend

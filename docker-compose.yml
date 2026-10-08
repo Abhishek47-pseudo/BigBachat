@@ -1,16 +1,111 @@
 version: '3.8'
+
 services:
+  # ============================================================================
+  # Service 1: PostgreSQL 15 Relational Database
+  # ============================================================================
   db:
-    image: postgres:15
-    container_name: edemand_db
+    image: postgres:15-alpine
+    container_name: edemand_postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: electricity_demand
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-electricity_demand}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d electricity_demand"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - edemand_net
+
+  # ============================================================================
+  # Service 2: FastAPI Backend (Analytics, ML Forecaster, Anomaly & RAG LLM)
+  # ============================================================================
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: edemand_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-electricity_demand}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      PORT: 3000
+      PYTHONPATH: /app/backend
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - ./backend/models:/app/backend/models:ro
+      - ./data:/app/data:ro
+      - ./knowledge_base:/app/knowledge_base:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - edemand_net
+
+  # ============================================================================
+  # Service 3: Frontend Web Dashboard (Expo Web built & served via Nginx)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile
+    container_name: edemand_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+      - "19006:80"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/healthz || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    networks:
+      - edemand_net
+
+  # ============================================================================
+  # Service 4: Telemetry Streaming Simulator (Optional Profile: simulation)
+  # Run via: docker compose --profile simulation up
+  # ============================================================================
+  simulator:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: edemand_simulator
+    profiles:
+      - simulation
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-electricity_demand}
+      BACKEND_API_URL: http://backend:3000/api
+    command: ["python", "smart_meter/simulator.py"]
+    networks:
+      - edemand_net
 
 volumes:
   postgres_data:
+    driver: local
+
+networks:
+  edemand_net:
+    driver: bridge

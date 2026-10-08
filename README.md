@@ -21,42 +21,59 @@ A full-stack, AI-powered electricity demand monitoring and forecasting platform 
 
 ### 1. Environment Configuration
 
-Ensure your `backend/.env` file has your Groq API key:
+Copy `.env.example` to `.env` or populate your `backend/.env`:
 ```env
 PORT=3000
 DATABASE_URL="postgresql://postgres:password@localhost:5432/electricity_demand?schema=public"
 GROQ_API_KEY=gsk_your_groq_key_here
-GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-### 2. FastAPI Backend Setup
+### 2. Multi-Container Docker Deployment (Recommended)
 
+Run the entire platform (PostgreSQL 15, FastAPI backend, and Expo Web frontend with Nginx reverse proxy) in one command:
+
+```bash
+docker compose up --build
+```
+
+- **Frontend Dashboard**: [http://localhost](http://localhost) (or [http://localhost:19006](http://localhost:19006))
+- **FastAPI Swagger API**: [http://localhost:3000/docs](http://localhost:3000/docs)
+- **Backend Health Check**: [http://localhost:3000/healthz](http://localhost:3000/healthz)
+- **Frontend Health Check**: [http://localhost/healthz](http://localhost/healthz)
+
+To run with live telemetry streaming simulation:
+```bash
+docker compose --profile simulation up --build
+```
+
+Verify deployment configuration:
+```bash
+python scripts/verify_docker_setup.py
+```
+
+### 3. Local Development (Alternative)
+
+#### FastAPI Backend
 Open a terminal in `backend/`:
-
 ```bash
 cd backend
 pip install -r requirements.txt
 python main.py
 ```
-Or with Uvicorn directly:
+Or with Uvicorn:
 ```bash
 uvicorn main:app --reload --port 3000
 ```
-Interactive API documentation will be available at:
-👉 **[http://localhost:3000/docs](http://localhost:3000/docs)**
 
-### 3. Smart Meter Simulator (Optional Live Stream)
-
-To simulate live smart meter fleet telemetry and ingest into the FastAPI backend:
+#### Smart Meter Simulator
+Simulate live fleet telemetry and ingest into the FastAPI backend:
 ```bash
 cd backend/smart_meter
 python run_simulation.py --live --post http://localhost:3000/api/readings --interval 2 --faults
 ```
 
-### 4. Mobile Dashboard Setup
-
+#### Mobile & Web Dashboard
 Open a terminal in `mobile/`:
-
 ```bash
 cd mobile
 npm install
