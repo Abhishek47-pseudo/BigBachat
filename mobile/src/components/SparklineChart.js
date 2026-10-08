@@ -1,0 +1,255 @@
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import Svg, { Path, Line, Circle, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
+import { useTheme } from '../theme/ThemeContext';
+
+export default function SparklineChart({ data, height = 140, onPointSelect }) {
+  const { theme, isDark } = useTheme();
+  const screenWidth = Dimensions.get('window').width;
+  const chartWidth = screenWidth - 64; // accounting for padding inside card
+
+  const [selectedIndex, setSelectedIndex] = useState(data.length - 7); // Default to current peak/spike
+
+  if (!data || data.length === 0) return null;
+
+  // Min and Max calculation for scaling
+  const allValues = data.flatMap(d => [d.actual, d.expected]);
+  const minVal = Math.min(...allValues) * 0.95;
+  const maxVal = Math.max(...allValues) * 1.05;
+
+  const getX = index => (index / (data.length - 1)) * (chartWidth - 20) + 10;
+  const getY = val => height - 30 - ((val - minVal) / (maxVal - minVal)) * (height - 50);
+
+  // Build SVG Paths
+  let actualPath = '';
+  let expectedPath = '';
+  let actualAreaPath = '';
+
+  data.forEach((d, i) => {
+    const x = getX(i);
+    const yActual = getY(d.actual);
+    const yExpected = getY(d.expected);
+
+    if (i === 0) {
+      actualPath = `M ${x} ${yActual}`;
+      expectedPath = `M ${x} ${yExpected}`;
+      actualAreaPath = `M ${x} ${yActual}`;
+    } else {
+      actualPath += ` L ${x} ${yActual}`;
+      expectedPath += ` L ${x} ${yExpected}`;
+      actualAreaPath += ` L ${x} ${yActual}`;
+    }
+  });
+
+  const lastX = getX(data.length - 1);
+  const firstX = getX(0);
+  actualAreaPath += ` L ${lastX} ${height - 20} L ${firstX} ${height - 20} Z`;
+
+  const selectedPoint = data[selectedIndex] || data[data.length - 1];
+
+  return (
+    <View style={styles.container}>
+      {/* Sparkline Tooltip Header */}
+      <View style={styles.tooltipHeader}>
+        <View style={styles.timeTag}>
+          <Text style={[styles.timeLabel, { color: theme.textSecondary }]}>Time: </Text>
+          <Text style={[styles.timeValue, { color: theme.textPrimary }]}>{selectedPoint.hour}</Text>
+        </View>
+
+        <View style={styles.metricsCompare}>
+          <View style={styles.inlineMetric}>
+            <View style={[styles.legendDot, { backgroundColor: theme.primary }]} />
+            <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Actual: </Text>
+            <Text style={[styles.inlineValue, { color: theme.textPrimary }]}>
+              {selectedPoint.actual.toLocaleString()} MW
+            </Text>
+          </View>
+          <View style={styles.inlineMetric}>
+            <View style={[styles.legendDot, { backgroundColor: theme.textMuted }]} />
+            <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Exp: </Text>
+            <Text style={[styles.inlineValue, { color: theme.textSecondary }]}>
+              {selectedPoint.expected.toLocaleString()} MW
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* SVG Canvas */}
+      <View style={{ width: chartWidth, height, alignSelf: 'center' }}>
+        <Svg width={chartWidth} height={height}>
+          <Defs>
+            <LinearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={theme.primary} stopOpacity={isDark ? "0.35" : "0.2"} />
+              <Stop offset="100%" stopColor={theme.primary} stopOpacity="0.0" />
+            </LinearGradient>
+          </Defs>
+
+          {/* Grid lines */}
+          <Line
+            x1="0"
+            y1={height - 25}
+            x2={chartWidth}
+            y2={height - 25}
+            stroke={theme.chartGrid}
+            strokeWidth="1"
+          />
+          <Line
+            x1="0"
+            y1={height / 2}
+            x2={chartWidth}
+            y2={height / 2}
+            stroke={theme.chartGrid}
+            strokeWidth="1"
+            strokeDasharray="4 4"
+          />
+
+          {/* Area Fill for Actual */}
+          <Path d={actualAreaPath} fill="url(#actualGradient)" />
+
+          {/* Expected Baseline (dashed) */}
+          <Path
+            d={expectedPath}
+            fill="none"
+            stroke={theme.textMuted}
+            strokeWidth="1.8"
+            strokeDasharray="4 4"
+          />
+
+          {/* Actual Demand Line */}
+          <Path
+            d={actualPath}
+            fill="none"
+            stroke={theme.primary}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+
+          {/* Interactive marker line */}
+          <Line
+            x1={getX(selectedIndex)}
+            y1={10}
+            x2={getX(selectedIndex)}
+            y2={height - 25}
+            stroke={theme.accent}
+            strokeWidth="1.5"
+            strokeDasharray="2 2"
+          />
+
+          {/* Interactive and Anomaly Circles */}
+          {data.map((d, i) => {
+            const isSelected = i === selectedIndex;
+            const x = getX(i);
+            const y = getY(d.actual);
+
+            return (
+              <React.Fragment key={`point-${i}`}>
+                {d.isAnomaly && (
+                  <Circle
+                    cx={x}
+                    cy={y}
+                    r={6}
+                    fill={theme.danger}
+                    stroke={theme.cardBg}
+                    strokeWidth="2"
+                  />
+                )}
+                {isSelected && (
+                  <Circle
+                    cx={x}
+                    cy={y}
+                    r={5}
+                    fill={theme.accent}
+                    stroke={theme.cardBg}
+                    strokeWidth="2"
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </Svg>
+
+        {/* Touch zones for scrub interaction */}
+        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+          {data.map((_, i) => (
+            <TouchableOpacity
+              key={`zone-${i}`}
+              style={{ flex: 1, height: '100%' }}
+              onPress={() => {
+                setSelectedIndex(i);
+                if (onPointSelect) onPointSelect(data[i]);
+              }}
+              activeOpacity={1}
+            />
+          ))}
+        </View>
+      </View>
+
+      {/* Hour labels row */}
+      <View style={styles.hourLabelsRow}>
+        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>00:00</Text>
+        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>08:00</Text>
+        <Text style={[styles.hourLabel, { color: theme.primary, fontWeight: '700' }]}>14:00 (Now)</Text>
+        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>20:00</Text>
+        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>23:00</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    marginVertical: 4,
+  },
+  tooltipHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    paddingHorizontal: 2,
+  },
+  timeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timeLabel: {
+    fontSize: 12,
+  },
+  timeValue: {
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
+  metricsCompare: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  inlineMetric: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  legendDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  inlineLabel: {
+    fontSize: 11,
+  },
+  inlineValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
+  hourLabelsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    paddingHorizontal: 4,
+  },
+  hourLabel: {
+    fontSize: 10,
+    fontFamily: 'monospace',
+  },
+});

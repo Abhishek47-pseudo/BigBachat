@@ -1,0 +1,753 @@
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+  Modal,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeContext';
+import Header from '../components/Header';
+import SourceCitationModal from '../components/SourceCitationModal';
+import { DOCUMENT_SOURCES, INITIAL_CHAT_MESSAGES } from '../data/mockData';
+
+export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
+  const { theme } = useTheme();
+  const [messages, setMessages] = useState(INITIAL_CHAT_MESSAGES);
+  const [inputText, setInputText] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [errorState, setErrorState] = useState(false);
+  const [selectedSource, setSelectedSource] = useState(null);
+  const [infoModalVisible, setInfoModalVisible] = useState(false);
+  const scrollViewRef = useRef();
+
+  // Handle queries passed in from Overview or Anomalies
+  useEffect(() => {
+    if (initialQuery) {
+      handleSendMessage(initialQuery);
+      if (onClearInitialQuery) onClearInitialQuery();
+    }
+  }, [initialQuery]);
+
+  const suggestedChips = [
+    'Why was demand high yesterday?',
+    'What causes peak electricity demand?',
+    'What does the documentation say about peak demand management?',
+  ];
+
+  const handleSendMessage = textToSend => {
+    const text = textToSend || inputText;
+    if (!text.trim()) return;
+
+    const userMsg = {
+      id: `user-${Date.now()}`,
+      sender: 'user',
+      text: text.trim(),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    setInputText('');
+    setIsSearching(true);
+    setErrorState(false);
+
+    // Scroll to bottom
+    setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
+
+    // AI Response simulation logic
+    setTimeout(() => {
+      setIsSearching(false);
+
+      const lower = text.toLowerCase();
+      let responseMsg;
+
+      if (lower.includes('yesterday') || lower.includes('19 sep')) {
+        responseMsg = {
+          id: `asst-${Date.now()}`,
+          sender: 'assistant',
+          text:
+            'On 19 September, peak demand reached **7,050 MW** at 15:15 (+4.0% deviation). Documented dispatch notes indicate a moderate cooling load shift during an unexpected thermal inversion, followed by an orderly return to baseline.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          liveContext: {
+            currentDemand: '7,050 MW',
+            expectedDemand: '6,780 MW',
+            deviation: '+4.0%',
+          },
+          sources: ['src-1'],
+        };
+      } else if (lower.includes('peak') || lower.includes('management') || lower.includes('guideline')) {
+        responseMsg = {
+          id: `asst-${Date.now()}`,
+          sender: 'assistant',
+          text:
+            'Peak electricity demand management operates under statutory protocols requiring fast-ramping spinning reserves whenever demand exceeds 105% of baseline. High-tension commercial consumers are additionally subject to time-of-day dynamic surcharges to mitigate load spikes.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          sources: ['src-2', 'src-3'],
+        };
+      } else if (lower.includes('insufficient') || lower.includes('nuclear') || lower.includes('random')) {
+        // Demonstrate Insufficient Information State
+        responseMsg = {
+          id: `asst-${Date.now()}`,
+          sender: 'assistant',
+          isInsufficient: true,
+          text:
+            'The indexed regulatory filings and grid operating manuals do not contain sufficient evidence to answer this question. Please rephrase your query focusing on regional grid demand, ToD tariffs, or telemetry deviations.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+      } else {
+        responseMsg = {
+          id: `asst-${Date.now()}`,
+          sender: 'assistant',
+          text:
+            'Real-time telemetry reflects a **+8.3% (+570 MW)** demand spike above day-ahead baseline. Official operations audits attribute this shift to delayed industrial shedding combined with air conditioning heat-dome saturation.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          liveContext: {
+            currentDemand: '7,420 MW',
+            expectedDemand: '6,850 MW',
+            deviation: '+8.3%',
+          },
+          sources: ['src-1', 'src-2'],
+        };
+      }
+
+      setMessages(prev => [...prev, responseMsg]);
+      setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
+    }, 1200);
+  };
+
+  const handleRetry = () => {
+    setErrorState(false);
+    handleSendMessage('Why was demand high today?');
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: theme.bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 84 : 0}
+    >
+      {/* Header with info icon for grounded explanation */}
+      <View style={[styles.headerContainer, { backgroundColor: theme.headerBg, borderBottomColor: theme.headerBorder }]}>
+        <View style={styles.headerLeft}>
+          <View style={[styles.sparkleIcon, { backgroundColor: theme.primaryLight }]}>
+            <Ionicons name="sparkles" size={17} color={theme.primary} />
+          </View>
+          <View>
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Energy Assistant</Text>
+            <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
+              Grounded in official energy reports &amp; filings
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          onPress={() => setInfoModalVisible(true)}
+          style={[styles.infoBtn, { backgroundColor: theme.cardHover }]}
+          accessibilityLabel="AI Grounding Info"
+        >
+          <Ionicons name="information-circle-outline" size={20} color={theme.accent} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.chatArea}
+        contentContainerStyle={styles.chatContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Suggested Prompts Banner */}
+        <View style={styles.suggestedContainer}>
+          <Text style={[styles.suggestedTitle, { color: theme.textMuted }]}>
+            SUGGESTED INVESTIGATIONS
+          </Text>
+          <View style={styles.chipsWrap}>
+            {suggestedChips.map((prompt, idx) => (
+              <TouchableOpacity
+                key={idx}
+                style={[
+                  styles.promptChip,
+                  {
+                    backgroundColor: theme.cardBg,
+                    borderColor: theme.cardBorder,
+                  },
+                ]}
+                onPress={() => handleSendMessage(prompt)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="search-outline" size={12} color={theme.primary} />
+                <Text style={[styles.promptChipText, { color: theme.textPrimary }]}>
+                  {prompt}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* Message Bubbles */}
+        {messages.map(msg => {
+          const isUser = msg.sender === 'user';
+
+          if (isUser) {
+            return (
+              <View key={msg.id} style={styles.userBubbleContainer}>
+                <View style={[styles.userBubble, { backgroundColor: theme.primary }]}>
+                  <Text style={styles.userBubbleText}>{msg.text}</Text>
+                  <Text style={styles.userTimestamp}>{msg.timestamp}</Text>
+                </View>
+              </View>
+            );
+          }
+
+          // Special State: Insufficient Information Card
+          if (msg.isInsufficient) {
+            return (
+              <View key={msg.id} style={styles.assistantBubbleContainer}>
+                <View
+                  style={[
+                    styles.insufficientCard,
+                    {
+                      backgroundColor: theme.cardBg,
+                      borderColor: theme.warningBorder,
+                    },
+                  ]}
+                >
+                  <View style={styles.insufficientHeader}>
+                    <Ionicons name="help-circle-outline" size={18} color={theme.warning} />
+                    <Text style={[styles.insufficientTitle, { color: theme.warning }]}>
+                      Insufficient Document Evidence
+                    </Text>
+                  </View>
+                  <Text style={[styles.assistantText, { color: theme.textPrimary }]}>
+                    {msg.text}
+                  </Text>
+                </View>
+              </View>
+            );
+          }
+
+          // Assistant Bubble
+          return (
+            <View key={msg.id} style={styles.assistantBubbleContainer}>
+              {/* Analytics Context Card (Inline card showing telemetry used) */}
+              {msg.liveContext && (
+                <View
+                  style={[
+                    styles.liveContextCard,
+                    {
+                      backgroundColor: theme.cardBgElevated,
+                      borderColor: theme.accent,
+                    },
+                  ]}
+                >
+                  <View style={styles.liveContextTitleRow}>
+                    <Ionicons name="pulse" size={12} color={theme.accent} />
+                    <Text style={[styles.liveContextLabel, { color: theme.accent }]}>
+                      LIVE TELEMETRY GROUNDING
+                    </Text>
+                  </View>
+                  <Text style={[styles.liveContextData, { color: theme.textPrimary }]}>
+                    Current: <Text style={styles.boldMono}>{msg.liveContext.currentDemand}</Text> · Expected:{' '}
+                    <Text style={styles.boldMono}>{msg.liveContext.expectedDemand}</Text> · Deviation:{' '}
+                    <Text style={{ color: theme.danger, fontWeight: '700' }}>
+                      {msg.liveContext.deviation}
+                    </Text>
+                  </Text>
+                </View>
+              )}
+
+              <View
+                style={[
+                  styles.assistantBubble,
+                  {
+                    backgroundColor: theme.cardBg,
+                    borderColor: theme.cardBorder,
+                  },
+                ]}
+              >
+                <Text style={[styles.assistantText, { color: theme.textPrimary }]}>
+                  {msg.text}
+                </Text>
+
+                {/* Sources Section with clickable chips */}
+                {msg.sources && msg.sources.length > 0 && (
+                  <View style={[styles.sourcesSection, { borderTopColor: theme.cardBorder }]}>
+                    <Text style={[styles.sourcesHeader, { color: theme.textMuted }]}>
+                      CITED SOURCES:
+                    </Text>
+                    <View style={styles.sourcesChipsRow}>
+                      {msg.sources.map(srcId => {
+                        const src = DOCUMENT_SOURCES[srcId];
+                        if (!src) return null;
+                        return (
+                          <TouchableOpacity
+                            key={srcId}
+                            style={[
+                              styles.sourceChip,
+                              {
+                                backgroundColor: theme.cardHover,
+                                borderColor: theme.primaryBorder,
+                              },
+                            ]}
+                            onPress={() => setSelectedSource(src)}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons name="document-text-outline" size={12} color={theme.primary} />
+                            <Text style={[styles.sourceChipText, { color: theme.textPrimary }]}>
+                              {src.title} · p. {src.page}
+                            </Text>
+                            <Ionicons name="chevron-forward" size={11} color={theme.textMuted} />
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+
+                <Text style={[styles.assistantTimestamp, { color: theme.textMuted }]}>
+                  {msg.timestamp}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+
+        {/* Loading Indicator State */}
+        {isSearching && (
+          <View style={styles.loadingBubbleContainer}>
+            <View
+              style={[
+                styles.loadingBubble,
+                {
+                  backgroundColor: theme.cardBg,
+                  borderColor: theme.cardBorder,
+                },
+              ]}
+            >
+              <ActivityIndicator size="small" color={theme.primary} />
+              <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+                Searching indexed documents…
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* Error State with Retry Button */}
+        {errorState && (
+          <View
+            style={[
+              styles.errorCard,
+              {
+                backgroundColor: theme.dangerBg,
+                borderColor: theme.dangerBorder,
+              },
+            ]}
+          >
+            <View style={styles.errorTextRow}>
+              <Ionicons name="alert-circle" size={16} color={theme.danger} />
+              <Text style={[styles.errorText, { color: theme.danger }]}>
+                Failed to retrieve document passages.
+              </Text>
+            </View>
+            <TouchableOpacity onPress={handleRetry} style={styles.retryBtn}>
+              <Text style={[styles.retryBtnText, { color: theme.danger }]}>Retry Query</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Input Bar */}
+      <View
+        style={[
+          styles.inputBar,
+          {
+            backgroundColor: theme.tabBarBg,
+            borderTopColor: theme.cardBorder,
+          },
+        ]}
+      >
+        <TextInput
+          style={[
+            styles.textInput,
+            {
+              backgroundColor: theme.inputBg,
+              borderColor: theme.inputBorder,
+              color: theme.textPrimary,
+            },
+          ]}
+          placeholder="Ask about demand anomalies, tariffs, or reports…"
+          placeholderTextColor={theme.textMuted}
+          value={inputText}
+          onChangeText={setInputText}
+          onSubmitEditing={() => handleSendMessage()}
+          returnKeyType="send"
+        />
+
+        {/* Mic Placeholder */}
+        <TouchableOpacity
+          style={[styles.inputIconBtn, { backgroundColor: theme.cardHover }]}
+          accessibilityLabel="Voice Input Placeholder"
+        >
+          <Ionicons name="mic-outline" size={18} color={theme.textSecondary} />
+        </TouchableOpacity>
+
+        {/* Send Button */}
+        <TouchableOpacity
+          style={[styles.sendBtn, { backgroundColor: theme.primary }]}
+          onPress={() => handleSendMessage()}
+          disabled={!inputText.trim() && !isSearching}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Source Citation Bottom Sheet Modal */}
+      <SourceCitationModal
+        visible={!!selectedSource}
+        source={selectedSource}
+        onClose={() => setSelectedSource(null)}
+      />
+
+      {/* Grounding Explanation Info Modal */}
+      <Modal
+        visible={infoModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setInfoModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={[styles.infoOverlay, { backgroundColor: theme.modalOverlay }]}
+          activeOpacity={1}
+          onPress={() => setInfoModalVisible(false)}
+        >
+          <View
+            style={[styles.infoCard, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}
+            onStartShouldSetResponder={() => true}
+          >
+            <View style={styles.infoModalHeader}>
+              <Ionicons name="shield-checkmark" size={24} color={theme.primary} />
+              <Text style={[styles.infoModalTitle, { color: theme.textPrimary }]}>
+                Citations &amp; Grounding
+              </Text>
+            </View>
+            <Text style={[styles.infoModalBody, { color: theme.textSecondary }]}>
+              Every answer provided by the BigBachat Energy Assistant is strictly grounded in
+              verifiable energy reports, grid operating codes, and real-time smart meter telemetry.
+            </Text>
+            <Text style={[styles.infoModalBody, { color: theme.textSecondary, marginTop: 8 }]}>
+              Tap on any cited source chip beneath a response to view the exact passage, document
+              author, and publication page.
+            </Text>
+            <TouchableOpacity
+              style={[styles.infoDoneBtn, { backgroundColor: theme.primary }]}
+              onPress={() => setInfoModalVisible(false)}
+            >
+              <Text style={styles.infoDoneText}>Understood</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  sparkleIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  headerSubtitle: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  infoBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatArea: {
+    flex: 1,
+  },
+  chatContent: {
+    padding: 16,
+    paddingBottom: 24,
+    gap: 14,
+  },
+  suggestedContainer: {
+    marginBottom: 6,
+  },
+  suggestedTitle: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  promptChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  promptChipText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  userBubbleContainer: {
+    alignItems: 'flex-end',
+  },
+  userBubble: {
+    maxWidth: '82%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    borderBottomRightRadius: 4,
+  },
+  userBubbleText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  userTimestamp: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 10,
+    alignSelf: 'flex-end',
+    marginTop: 4,
+  },
+  assistantBubbleContainer: {
+    alignItems: 'flex-start',
+    gap: 6,
+  },
+  liveContextCard: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    maxWidth: '92%',
+  },
+  liveContextTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 2,
+  },
+  liveContextLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  liveContextData: {
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  boldMono: {
+    fontFamily: 'monospace',
+    fontWeight: '700',
+  },
+  assistantBubble: {
+    maxWidth: '92%',
+    padding: 14,
+    borderRadius: 16,
+    borderTopLeftRadius: 4,
+    borderWidth: 1,
+  },
+  assistantText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  assistantTimestamp: {
+    fontSize: 10,
+    marginTop: 8,
+  },
+  sourcesSection: {
+    borderTopWidth: 1,
+    marginTop: 10,
+    paddingTop: 8,
+    gap: 6,
+  },
+  sourcesHeader: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  sourcesChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  sourceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  sourceChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  insufficientCard: {
+    maxWidth: '92%',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 8,
+  },
+  insufficientHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  insufficientTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  loadingBubbleContainer: {
+    alignItems: 'flex-start',
+  },
+  loadingBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  loadingText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  errorCard: {
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 8,
+  },
+  errorTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  errorText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  retryBtn: {
+    alignSelf: 'flex-end',
+  },
+  retryBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  inputBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    gap: 8,
+  },
+  textInput: {
+    flex: 1,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    fontSize: 13,
+  },
+  inputIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  infoCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 20,
+    gap: 8,
+  },
+  infoModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 4,
+  },
+  infoModalTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  infoModalBody: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  infoDoneBtn: {
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  infoDoneText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+});
