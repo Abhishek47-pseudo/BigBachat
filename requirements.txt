@@ -1,0 +1,10 @@
+# ==============================================================================
+# BigBachat Energy Intelligence Platform - Master Python Requirements
+# ==============================================================================
+
+# Core backend service & ML intelligence dependencies
+-r backend/requirements.txt
+
+# EDA, Visualization & Research Notebook tooling
+matplotlib>=3.8.0
+seaborn>=0.13.0
