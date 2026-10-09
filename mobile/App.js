@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { StyleSheet, SafeAreaView, View, Platform, StatusBar as RNStatusBar } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Platform, StatusBar as RNStatusBar, Keyboard } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import TabBar from './src/components/TabBar';
 import OverviewScreen from './src/screens/OverviewScreen';
@@ -12,9 +13,24 @@ import { ANOMALIES_LIST } from './src/data/mockData';
 
 function MainApp() {
   const { theme, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState('overview');
   const [assistantQuery, setAssistantQuery] = useState('');
   const [rootModalAnomaly, setRootModalAnomaly] = useState(null);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, () => setIsKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setIsKeyboardVisible(false));
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const handleNavigateToTab = tabId => {
     setActiveTab(tabId);
@@ -34,8 +50,13 @@ function MainApp() {
     }
   };
 
+  const topInset = Math.max(
+    insets.top,
+    Platform.OS === 'android' ? (RNStatusBar.currentHeight || 0) : 0
+  );
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+    <View style={[styles.safeArea, { backgroundColor: theme.bg, paddingTop: topInset }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View style={[styles.appContainer, { backgroundColor: theme.bg }]}>
         {/* Screen Routing */}
@@ -64,8 +85,10 @@ function MainApp() {
           )}
         </View>
 
-        {/* Global Bottom Tab Bar */}
-        <TabBar activeTab={activeTab} onTabSelect={setActiveTab} />
+        {/* Global Bottom Tab Bar - hidden when typing on chat screen so typebox sits cleanly on top of keyboard */}
+        {!(isKeyboardVisible && activeTab === 'assistant') && (
+          <TabBar activeTab={activeTab} onTabSelect={setActiveTab} />
+        )}
 
         {/* Root Anomaly Detail Modal (e.g. when triggered from Overview alert) */}
         <AnomalyDetailModal
@@ -83,22 +106,23 @@ function MainApp() {
           }}
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <MainApp />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <MainApp />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0,
   },
   appContainer: {
     flex: 1,

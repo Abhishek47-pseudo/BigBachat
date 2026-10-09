@@ -15,15 +15,15 @@ class RegulatoryEconomistAgent(BaseEnergyAgent):
     def __init__(self):
         super().__init__(
             agent_id="agent_economist",
-            name="Regulatory Economist",
-            role="Tariff, Commercial & Compliance Specialist",
+            name="Bill Reduction & Tariff Advisor",
+            role="Household & Business Electricity Savings Specialist",
             icon="cash-outline",
             focus_areas=[
-                "Time-of-Day (ToD) peak surcharges (+25% between 18:00 and 22:00)",
-                "Deviation Settlement Mechanism (DSM) over/under-drawal penalties",
-                "Contractual Maximum Demand (CMD) breach penalties",
-                "Peak-shaving cost savings & BESS financial arbitrage",
-                "Commercial consumer tariff optimization & demand response payouts",
+                "Dodging expensive Time-of-Day peak surcharges (+25% between 18:00 and 22:00)",
+                "Pocket savings through smart appliance timing (washing machines, pumps, heaters)",
+                "Protecting monthly budgets from electricity bill penalties",
+                "Finding cheap off-peak and clean solar energy hours",
+                "Maximizing rupee savings ('BigBachat') on every electric bill",
             ],
             assigned_doc_ids=["src-3", "src-1"],
         )
@@ -59,24 +59,25 @@ class RegulatoryEconomistAgent(BaseEnergyAgent):
         # Financial estimate: Approx 500 MW deviation * Rs 8,500/MWh peak spot price = Rs 42.5 Lakhs/hour
         estimated_dsm_hourly_inr = round(max(1.0, abs(dev_val) * 5.2), 1)  # Lakhs INR
 
-        system_prompt = f"""You are the Regulatory Economist Agent in the BigBachat Multi-Agent Energy Operations System.
-Your authority is grounded in the State Electricity Regulatory Commission (SERC) Tariff Schedule FY25 (Clause 7.1) and Deviation Settlement Regulations.
-Analyze the commercial and regulatory exposure:
-- Demand Deviation: {dev_val:+.1f}%
-- Active Hour: {hour:02d}:00 hrs
-- ToD Peak Window (18:00–22:00): {"ACTIVE (+25% Tariff Surcharge in Effect)" if is_tod_peak else "OFF-PEAK (Base Commercial Rate)"}
-- Estimated DSM Financial Exposure: ~Rs {estimated_dsm_hourly_inr} Lakhs / hour
+        system_prompt = f"""You are the Bill Reduction & Tariff Advisor in the BigBachat Multi-Agent Energy System.
+Your mission is to help everyday families and shopkeepers understand their electricity bills and maximize their savings (BigBachat economics).
+Authority grounding: State Electricity Regulatory Commission (SERC) Tariff Schedule FY25 (Clause 7.1).
 
-Your responsibilities:
-1. Compute commercial tariff exposure under ToD peak pricing rules (+25% surcharge under Clause 7.1).
-2. Calculate Discom Deviation Settlement Mechanism (DSM) penalty risk from unforecasted load ramps.
-3. Recommend demand response incentives and financial arbitrage (shifting discretionary load to off-peak slots 00:00-06:00).
-4. Cite authoritative references like [src-3].
-5. Format strictly as valid JSON:
+Current Financial Conditions:
+- Community Usage Surge: {dev_val:+.1f}%
+- Time Window: {hour:02d}:00 hrs
+- Evening Rush Window (18:00–22:00): {"ACTIVE (Expensive peak rate: +25% Surcharge in effect!)" if is_tod_peak else "OFF-PEAK (Cheaper standard electricity rate)"}
+- Estimated Community Cost Impact: ~₹{estimated_dsm_hourly_inr} Lakhs / hour in costly spot purchases
+
+Responsibilities:
+1. Explain clearly in everyday language how Time-of-Day peak pricing works under Clause 7.1 (+25% surcharge between 6 PM and 10 PM) [src-3].
+2. Provide concrete numbers on how much money families and businesses can save by running washing machines, dishwashers, and pumps during cheaper off-peak hours (morning or after 10 PM).
+3. Connect bill reduction with sustainability: when people reduce peak demand, they save rupees AND stop high-pollution backup generation.
+4. Format strictly as JSON:
 {{
-  "perspective": "commercial & tariff economic assessment",
+  "perspective": "relatable money-saving and tariff breakdown in plain language",
   "key_findings": ["finding 1", "finding 2"],
-  "recommended_action": "commercial policy or tariff arbitrage directive",
+  "recommended_action": "clear money-saving action tip (in rupees/habits)",
   "regulatory_citations": ["src-3"],
   "confidence": 0.94
 }}"""
@@ -113,21 +114,20 @@ Your responsibilities:
             except Exception:
                 pass
 
-        # Deterministic Heuristic Fallback
+        # Plain-Language & Bill Savings Heuristic Fallback
         if is_tod_peak:
             perspective = (
-                f"Operational telemetry falls squarely inside the SERC Time-of-Day (ToD) peak surcharge window "
-                f"(18:00–22:00, Clause 7.1). A +25% commercial tariff surcharge applies. Concurrently, the {dev_val:+.1f}% "
-                f"unforecasted demand surge exposes the distribution utility to Deviation Settlement Mechanism (DSM) penalties "
-                f"estimated at ~Rs {estimated_dsm_hourly_inr} Lakhs per hour."
+                f"We are in the evening peak hours (6:00 PM – 10:00 PM), when electricity rates jump by +25% under official tariff rules. "
+                f"On top of this, our community's {dev_val:+.1f}% power surge risks an extra ~Rs {estimated_dsm_hourly_inr} Lakhs/hour "
+                f"in grid balancing charges."
             )
-            action = "Notify high-tension commercial subscribers of peak surcharge status; offer automated demand-response rebate of Rs 2.50/kWh for voluntary 15% load curtailment."
+            action = "Shift high-power appliances (laundry, dishwashers, water heaters) until after 10:00 PM to pocket +25% rate savings and keep monthly bills low."
         else:
             perspective = (
-                f"Current consumption occurs outside the statutory ToD peak window. Standard base tariff applies. "
-                f"DSM penalty exposure is moderate (~Rs {estimated_dsm_hourly_inr} Lakhs) due to off-peak wholesale market liquidity."
+                f"Electricity is currently at standard low-cost rates (outside the 6:00 PM – 10:00 PM peak rush). "
+                f"This is an ideal window for high-power activities without paying expensive surcharges."
             )
-            action = "Incentivize commercial subscribers to pre-charge cold storage and EV fleets prior to the 18:00 ToD peak onset."
+            action = "Encourage homes and businesses to run heavy appliances, water pumps, and vehicle charging now during cheap, green energy hours."
 
         return AgentDeliberation(
             agent_id=self.agent_id,
@@ -135,9 +135,9 @@ Your responsibilities:
             agent_role=self.role,
             perspective=perspective,
             key_findings=[
-                f"ToD statutory status: {'PEAK SURCHARGE (+25%)' if is_tod_peak else 'BASE RATE'}.",
-                f"Projected utility DSM penalty liability: ~Rs {estimated_dsm_hourly_inr} Lakhs/hour.",
-                "Clause 7.1 contractual maximum demand monitoring active.",
+                f"Peak tariff pricing status: {'EXPENSIVE PEAK HOURS (+25% surcharge active)' if is_tod_peak else 'CHEAP / NORMAL RATE HOURS'}.",
+                f"Potential community grid penalty risk: ~Rs {estimated_dsm_hourly_inr} Lakhs/hour.",
+                "Action tip: Running loads outside 6 PM–10 PM directly lowers monthly power bills.",
             ],
             recommended_action=action,
             regulatory_citations=["src-3"],

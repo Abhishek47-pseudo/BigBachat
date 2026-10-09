@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Line, Circle } from 'react-native-svg';
 
 export default function AnomalyDetailModal({
@@ -12,6 +13,7 @@ export default function AnomalyDetailModal({
   onToggleReviewed,
 }) {
   const { theme, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
 
   if (!anomaly) return null;
 
@@ -54,7 +56,14 @@ export default function AnomalyDetailModal({
         onPress={onClose}
       >
         <View
-          style={[styles.sheet, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: theme.cardBg,
+              borderColor: theme.cardBorder,
+              paddingBottom: Math.max(insets.bottom + 16, 32),
+            },
+          ]}
           onStartShouldSetResponder={() => true}
         >
           {/* Grab Handle */}
@@ -63,7 +72,7 @@ export default function AnomalyDetailModal({
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={[styles.title, { color: theme.textPrimary }]}>Anomaly Investigation</Text>
+              <Text style={[styles.title, { color: theme.textPrimary }]}>Energy Spike &amp; Waste Investigation</Text>
               <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
                 {anomaly.fullTimestamp} · {anomaly.dayOfWeek}
               </Text>
@@ -91,15 +100,15 @@ export default function AnomalyDetailModal({
                     { color: anomaly.severity === 'High' ? theme.danger : theme.warning },
                   ]}
                 >
-                  +{anomaly.deviationPercent}% Deviation
+                  +{anomaly.deviationPercent}% Above Normal Target
                 </Text>
                 <Text style={[styles.calloutDiff, { color: theme.textPrimary }]}>
-                  {anomaly.actualDemand.toLocaleString()} MW (Actual) vs {anomaly.expectedDemand.toLocaleString()} MW (Exp)
+                  {anomaly.actualDemand.toLocaleString()} MW (Used) vs {anomaly.expectedDemand.toLocaleString()} MW (Eco-Target)
                 </Text>
               </View>
               <View style={styles.scorePill}>
                 <Text style={[styles.scorePillText, { color: theme.textPrimary }]}>
-                  Score: {anomaly.score.toFixed(2)}
+                  Spike Risk: {anomaly.score.toFixed(2)}
                 </Text>
               </View>
             </View>
@@ -107,7 +116,7 @@ export default function AnomalyDetailModal({
             {/* Comparison Chart */}
             <View style={[styles.chartContainer, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]}>
               <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-                Demand Deviation Window (T-3h to T+3h)
+                Power Surge Window (Before &amp; After)
               </Text>
               <View style={{ width: chartW, height: chartH, alignSelf: 'center', marginTop: 8 }}>
                 <Svg width={chartW} height={chartH}>
@@ -142,39 +151,39 @@ export default function AnomalyDetailModal({
               <View style={styles.chartLegend}>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendBar, { backgroundColor: anomaly.severity === 'High' ? theme.danger : theme.warning }]} />
-                  <Text style={[styles.legendTxt, { color: theme.textSecondary }]}>Actual Telemetry</Text>
+                  <Text style={[styles.legendTxt, { color: theme.textSecondary }]}>Actual Power Used</Text>
                 </View>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendDashedBar, { borderColor: theme.textMuted }]} />
-                  <Text style={[styles.legendTxt, { color: theme.textSecondary }]}>Model Baseline</Text>
+                  <Text style={[styles.legendTxt, { color: theme.textSecondary }]}>Normal Eco-Target</Text>
                 </View>
               </View>
             </View>
 
-            {/* Statistical Detection Context */}
+            {/* Energy Summary During Spike */}
             <View style={[styles.contextCard, { backgroundColor: theme.cardBgElevated, borderColor: theme.cardBorder }]}>
-              <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>Statistical Context at Detection</Text>
+              <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>Energy Summary During Surge</Text>
 
               <View style={styles.statGrid}>
                 <View style={styles.statCol}>
-                  <Text style={[styles.statLabel, { color: theme.textMuted }]}>Rolling Mean (24h)</Text>
+                  <Text style={[styles.statLabel, { color: theme.textMuted }]}>Normal 24h Average</Text>
                   <Text style={[styles.statVal, { color: theme.textPrimary }]}>{anomaly.rollingMean} MW</Text>
                 </View>
                 <View style={styles.statCol}>
-                  <Text style={[styles.statLabel, { color: theme.textMuted }]}>Rolling Std Dev</Text>
+                  <Text style={[styles.statLabel, { color: theme.textMuted }]}>Typical Fluctuation</Text>
                   <Text style={[styles.statVal, { color: theme.textPrimary }]}>±{anomaly.rollingStd} MW</Text>
                 </View>
               </View>
 
               <View style={[styles.statGrid, { marginTop: 10 }]}>
                 <View style={styles.statCol}>
-                  <Text style={[styles.statLabel, { color: theme.textMuted }]}>Z-Score</Text>
-                  <Text style={[styles.statVal, { color: theme.danger }]}>+{anomaly.zScore}σ</Text>
+                  <Text style={[styles.statLabel, { color: theme.textMuted }]}>Surge Intensity</Text>
+                  <Text style={[styles.statVal, { color: theme.danger }]}>+{anomaly.zScore}x unusual</Text>
                 </View>
                 <View style={styles.statCol}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Status</Text>
                   <Text style={[styles.statVal, { color: anomaly.reviewed ? theme.success : theme.warning }]}>
-                    {anomaly.reviewed ? 'Reviewed' : 'Action Required'}
+                    {anomaly.reviewed ? 'Reviewed & Saved' : 'Action Recommended'}
                   </Text>
                 </View>
               </View>
@@ -190,8 +199,8 @@ export default function AnomalyDetailModal({
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="people" size={18} color="#FFFFFF" />
-                <Text style={styles.primaryActionText}>Multi-Agent Incident Deliberation</Text>
+                <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+                <Text style={styles.primaryActionText}>Ask BigBachat AI: How to Cut Costs &amp; Fix</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -211,7 +220,7 @@ export default function AnomalyDetailModal({
                   color={theme.textPrimary}
                 />
                 <Text style={[styles.secondaryActionText, { color: theme.textPrimary }]}>
-                  {anomaly.reviewed ? 'Mark as Unreviewed' : 'Mark as Reviewed'}
+                  {anomaly.reviewed ? 'Mark as Unreviewed' : 'Mark as Reviewed & Saved'}
                 </Text>
               </TouchableOpacity>
             </View>

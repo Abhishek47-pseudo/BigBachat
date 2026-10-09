@@ -1,17 +1,23 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'grid-outline', activeIcon: 'grid' },
-  { id: 'forecast', label: 'Forecast', icon: 'trending-up-outline', activeIcon: 'trending-up' },
+  { id: 'forecast', label: 'Outlook', icon: 'trending-up-outline', activeIcon: 'trending-up' },
   { id: 'assistant', label: 'Assistant', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles', isProminent: true },
-  { id: 'anomalies', label: 'Anomalies', icon: 'alert-circle-outline', activeIcon: 'alert-circle' },
+  { id: 'anomalies', label: 'Spike Alerts', icon: 'alert-circle-outline', activeIcon: 'alert-circle' },
 ];
 
 export default function TabBar({ activeTab, onTabSelect }) {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  // If phone has its own navigation bar enabled (3-button or gesture bar), insets.bottom is > 0.
+  // Dynamically move the tab bar up so it is never obscured by the device's navigation bar.
+  const dynamicBottomPadding = insets.bottom > 0 ? insets.bottom + 6 : 12;
 
   return (
     <View
@@ -20,6 +26,7 @@ export default function TabBar({ activeTab, onTabSelect }) {
         {
           backgroundColor: theme.tabBarBg,
           borderTopColor: theme.tabBarBorder,
+          paddingBottom: dynamicBottomPadding,
         },
       ]}
     >
@@ -111,7 +118,6 @@ const styles = StyleSheet.create({
   container: {
     borderTopWidth: 1,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
     paddingHorizontal: 12,
   },
   tabsRow: {

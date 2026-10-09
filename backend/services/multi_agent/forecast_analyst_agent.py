@@ -15,15 +15,15 @@ class ForecastAnalystAgent(BaseEnergyAgent):
     def __init__(self):
         super().__init__(
             agent_id="agent_forecaster",
-            name="Forecasting Analyst",
-            role="Machine Learning & Time-Series Specialist",
+            name="Future Usage & Trend Planner",
+            role="Smart Demand Outlook & Routine Planner",
             icon="trending-up-outline",
             focus_areas=[
-                "XGBoost quantile regression confidence envelopes (alpha = 0.05, 0.95)",
-                "Upper prediction interval breaches (y > q_0.95)",
-                "Autoregressive lag velocity differences (diff_1_2, diff_1_24)",
-                "Intraday diurnal profiling (Mathura 23:00 peak pattern)",
-                "Quantile coverage & empirical uncertainty auditing",
+                "Forecasting clean solar hours vs expensive evening hours",
+                "Spotting unexpected power demand surges before they raise electric bills",
+                "Daily temperature and weather impact on household cooling needs",
+                "Multi-day usage outlooks (24h, 48h, 7-day) for budget planning",
+                "Helping consumers and businesses plan chores for maximum savings",
             ],
             assigned_doc_ids=["src-1", "src-2"],
         )
@@ -57,24 +57,25 @@ class ForecastAnalystAgent(BaseEnergyAgent):
         except Exception:
             is_upper_breached = True
 
-        system_prompt = f"""You are the Forecasting Analyst Agent in the BigBachat Multi-Agent Energy Operations System.
-You interpret the XGBoost Quantile Regressor and time-series feature store.
-Evaluate this predictive telemetry:
-- Actual Observed Load: {actual}
-- Expected Median Forecast: {expected}
-- Upper 90% Confidence Bound (q_0.95): {upper_bound}
-- Statistical Z-Score: {z_score:+.2f}
-- Confidence Envelope Breach: {"CRITICAL UPPER BREACH" if is_upper_breached else "CONTAINED WITHIN 90% ENVELOPE"}
+        system_prompt = f"""You are the Future Usage & Trend Planner in the BigBachat System.
+Your mission is to help everyday people anticipate tomorrow's electricity trends, plan high-power chores during cheap green hours, and avoid peak bill surprises.
 
-Your responsibilities:
-1. Determine whether the demand deviation is an expected diurnal shift (e.g. Indian late-night residential cooling peak at 23:00) or an anomalous unmodeled shock.
-2. Evaluate if load breaches the 90% confidence envelope (alpha = 0.95).
-3. Recommend whether to trigger model re-calibration or exogenous weather feature injection.
-4. Format response strictly as valid JSON:
+Forecast Outlook Data:
+- Power Observed: {actual}
+- Normal Target Expected: {expected}
+- Expected Safe Upper Boundary: {upper_bound}
+- Surge Intensity: {z_score:+.2f}
+- Surge Status: {"SURGE ABOVE USUAL LIMITS" if is_upper_breached else "WELL WITHIN EXPECTED NORMAL USAGE"}
+
+Responsibilities:
+1. Explain in clear, everyday terms whether this power increase is an expected daily habit (like evening cooking and nighttime cooling) or an abnormal spike driven by unusual weather [src-1].
+2. Help families and businesses plan ahead: advise them on the best hours to run dishwashers, washing machines, or water pumps tomorrow to enjoy the lowest rates and cleanest power.
+3. Highlight that anticipating high-demand hours prevents grid brownouts and reduces carbon emissions.
+4. Format strictly as JSON:
 {{
-  "perspective": "machine learning and time series evaluation narrative",
+  "perspective": "plain-language future planning and trend outlook",
   "key_findings": ["finding 1", "finding 2"],
-  "recommended_action": "predictive modeling or horizon adjustment directive",
+  "recommended_action": "clear forward-looking planning tip for budget and planet",
   "regulatory_citations": ["src-1"],
   "confidence": 0.95
 }}"""
@@ -110,28 +111,28 @@ Your responsibilities:
             except Exception:
                 pass
 
-        # Deterministic Heuristic Fallback
+        # Plain-Language & Smart Routine Planning Heuristic Fallback
         if is_upper_breached or abs(z_score) >= 3.0:
             perspective = (
-                f"Statistical time-series audit reveals observed load of {actual} violates the XGBoost 90% prediction "
-                f"envelope (upper bound: {upper_bound} MW, Z-score: {z_score:+.2f}). This indicates an exogenous shock "
-                f"(such as localized heatwave air-conditioning saturation documented in SERC Section 4.2) rather than normal diurnal variation."
+                f"Community electricity usage of {actual} MW jumped higher than our normal green forecast envelope "
+                f"(expected range was up to {upper_bound} MW). This kind of sudden surge usually happens during extreme heatwaves "
+                f"when everyone turns on high-power cooling at the same time."
             )
-            action = "Update 48-hour forward horizon with +350 MW weather-adjustment bias; log residual variance into model retraining buffer."
+            action = "Adjust future forecast up by +350 MW to reflect hot weather demand; share tips with households on pre-cooling rooms efficiently."
             findings = [
-                f"Z-Score {z_score:+.2f} exceeds 3-Sigma statistical threshold.",
-                "Upper quantile bound (q_0.95) breached by observed telemetry.",
-                "Thermal saturation likely exacerbating ramp gradient by ~12%.",
+                f"Surge level is {z_score:+.2f}x above normal expectation.",
+                "Peak cooling usage is pushing demand above anticipated levels.",
+                "Shifting heavy power use by 1 to 2 hours will bring demand back to safe eco-levels.",
             ]
         else:
             perspective = (
-                f"Observed demand of {actual} remains bounded inside the nominal XGBoost 90% confidence envelope "
-                f"(Z-score: {z_score:+.2f}). Profile reflects standard diurnal evening load curves."
+                f"Power use of {actual} MW is right on schedule and well within our predicted range. "
+                f"Neighborhood energy use follows healthy, predictable daily routines."
             )
-            action = "Retain active XGBoost inference checkpoint; maintain standard 1-hour interval forward rolling horizon."
+            action = "Keep standard forecast plan; alert users to tomorrow's cheapest off-peak hours."
             findings = [
-                "Observed demand contained inside 90% confidence envelope.",
-                f"Z-Score {z_score:+.2f} within standard operational tolerances.",
+                "Power consumption is staying safely within the green forecast zone.",
+                "Ideal balance between solar generation hours and everyday usage.",
             ]
 
         return AgentDeliberation(

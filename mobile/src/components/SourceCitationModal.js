@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 
 export default function SourceCitationModal({ visible, source, onClose }) {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
 
   if (!source) return null;
 
@@ -16,7 +18,14 @@ export default function SourceCitationModal({ visible, source, onClose }) {
         onPress={onClose}
       >
         <View
-          style={[styles.sheet, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: theme.cardBg,
+              borderColor: theme.cardBorder,
+              paddingBottom: Math.max(insets.bottom + 16, 32),
+            },
+          ]}
           onStartShouldSetResponder={() => true}
         >
           {/* Drag Handle */}
@@ -72,7 +81,7 @@ export default function SourceCitationModal({ visible, source, onClose }) {
 
             {/* Document Metadata Details */}
             <View style={[styles.metaCard, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]}>
-              <Text style={[styles.metaHeader, { color: theme.textSecondary }]}>Document Provenance</Text>
+              <Text style={[styles.metaHeader, { color: theme.textSecondary }]}>Official Source Details</Text>
 
               <View style={styles.metaRow}>
                 <Text style={[styles.metaLabel, { color: theme.textMuted }]}>Issuing Authority:</Text>
@@ -85,11 +94,11 @@ export default function SourceCitationModal({ visible, source, onClose }) {
               </View>
 
               <View style={styles.metaRow}>
-                <Text style={[styles.metaLabel, { color: theme.textMuted }]}>Indexing Status:</Text>
+                <Text style={[styles.metaLabel, { color: theme.textMuted }]}>Source Trust:</Text>
                 <View style={styles.verifiedRow}>
                   <Ionicons name="shield-checkmark" size={13} color={theme.success} />
                   <Text style={[styles.verifiedText, { color: theme.success }]}>
-                    Cryptographically Verified Citation
+                    Verified Energy &amp; Tariff Rule
                   </Text>
                 </View>
               </View>

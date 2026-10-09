@@ -20,7 +20,7 @@ export default function SystemBanners({ onRefresh }) {
           <Ionicons name="cloud-offline" size={16} color={theme.danger} />
           <Text style={[styles.bannerText, { color: theme.textPrimary }]}>
             <Text style={{ fontWeight: '700', color: theme.danger }}>Offline: </Text>
-            Network disconnected. Showing local telemetry cache.
+            No internet connection. Showing saved usage info.
           </Text>
           {onRefresh && (
             <TouchableOpacity onPress={onRefresh} style={styles.retryButton}>
@@ -39,8 +39,8 @@ export default function SystemBanners({ onRefresh }) {
         >
           <Ionicons name="alert-circle" size={16} color={theme.warning} />
           <Text style={[styles.bannerText, { color: theme.textPrimary }]}>
-            <Text style={{ fontWeight: '700', color: theme.warning }}>Stale data: </Text>
-            Telemetry delayed by &gt;15 min. Syncing with grid node...
+            <Text style={{ fontWeight: '700', color: theme.warning }}>Delayed data: </Text>
+            Updates delayed by &gt;15 min. Syncing latest numbers...
           </Text>
           {onRefresh && (
             <TouchableOpacity onPress={onRefresh} style={styles.retryButton}>

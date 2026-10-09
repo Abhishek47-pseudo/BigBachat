@@ -13,6 +13,8 @@ import Header from '../components/Header';
 import SystemBanners from '../components/SystemBanners';
 import MetricCard from '../components/MetricCard';
 import SparklineChart from '../components/SparklineChart';
+import BillEstimatorCard from '../components/BillEstimatorCard';
+import EcoGamificationCard from '../components/EcoGamificationCard';
 import { OverviewSkeleton } from '../components/SkeletonLoader';
 import { KPI_DATA, SPARKLINE_24H, RECENT_ALERTS } from '../data/mockData';
 
@@ -57,11 +59,11 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
           {/* Section: Operational KPI Grid (2 x 2) */}
           <View style={styles.sectionHeaderRow}>
             <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-              REAL-TIME GRID DEMAND
+              LIVE COMMUNITY POWER & SAVINGS
             </Text>
             <View style={styles.liveBadge}>
               <View style={[styles.pulseDot, { backgroundColor: theme.success }]} />
-              <Text style={[styles.liveBadgeText, { color: theme.success }]}>Active Sync</Text>
+              <Text style={[styles.liveBadgeText, { color: theme.success }]}>Live Eco-Tracker</Text>
             </View>
           </View>
 
@@ -69,21 +71,22 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
             <View style={styles.kpiRow}>
               {/* 1. Current Demand */}
               <MetricCard
-                title="Current Demand"
+                title="Power Used Now"
                 value={KPI_DATA.currentDemand}
                 unit="MW"
-                deviation={`▲ +${KPI_DATA.deviationPercent}% vs expected`}
+                deviation={`▲ +${KPI_DATA.deviationPercent}% vs normal`}
                 deviationType="warning"
+                subText="Current electricity flow"
                 style={{ flex: 1 }}
               />
 
               {/* 2. Expected Demand */}
               <MetricCard
-                title="Expected Baseline"
+                title="Normal Eco-Target"
                 value={KPI_DATA.expectedDemand}
                 unit="MW"
-                subText="Day-ahead model"
-                subIcon="git-commit-outline"
+                subText="Ideal green baseline"
+                subIcon="leaf-outline"
                 style={{ flex: 1 }}
               />
             </View>
@@ -91,10 +94,10 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
             <View style={styles.kpiRow}>
               {/* 3. Peak Demand Today */}
               <MetricCard
-                title="Peak Demand Today"
+                title="Peak Rush Today"
                 value={KPI_DATA.peakDemandToday}
                 unit="MW"
-                subText={`Recorded at ${KPI_DATA.peakDemandTime}`}
+                subText={`Highest draw at ${KPI_DATA.peakDemandTime}`}
                 subIcon="time-outline"
                 subColor={theme.accent}
                 style={{ flex: 1 }}
@@ -102,16 +105,28 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
 
               {/* 4. Anomalies Today */}
               <MetricCard
-                title="Anomalies Today"
+                title="Unusual Spikes"
                 value={KPI_DATA.anomaliesToday}
                 unit=""
-                subText="2 Unresolved spikes"
+                subText="2 Costly surges detected"
                 subIcon="alert-circle"
                 subColor={theme.danger}
                 style={{ flex: 1 }}
               />
             </View>
           </View>
+
+          {/* Section: Module 1 - Bachat Engine Bill Predictor & Slab Tracker */}
+          <BillEstimatorCard
+            meterId="MTR-001"
+            onAskAssistant={onAskAssistant}
+          />
+
+          {/* Section: Module 6 - Eco-Gamification & Carbon Offset Tracker */}
+          <EcoGamificationCard
+            meterId="MTR-001"
+            onAskAssistant={onAskAssistant}
+          />
 
           {/* Section: 24-Hour Sparkline Card */}
           <View
@@ -126,17 +141,17 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
             <View style={styles.cardHeader}>
               <View>
                 <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-                  24-Hour Actual vs. Expected Demand
+                  24-Hour Power Usage vs. Green Target
                 </Text>
                 <Text style={[styles.cardSubtitle, { color: theme.textMuted }]}>
-                  Tap along curve to scrub telemetry points
+                  Tap along the curve to see peak hours &amp; bill-saving windows
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={() => onNavigateToTab('forecast')}
                 style={styles.cardActionBtn}
               >
-                <Text style={[styles.cardActionText, { color: theme.accent }]}>Forecast</Text>
+                <Text style={[styles.cardActionText, { color: theme.accent }]}>Outlook</Text>
                 <Ionicons name="chevron-forward" size={14} color={theme.accent} />
               </TouchableOpacity>
             </View>
@@ -147,7 +162,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
           {/* Section: Recent Alerts */}
           <View style={styles.sectionHeaderRow}>
             <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-              RECENT DEMAND ALERTS
+              ENERGY &amp; BILL SAVINGS ALERTS
             </Text>
             <TouchableOpacity onPress={() => onNavigateToTab('anomalies')}>
               <Text style={[styles.viewAllText, { color: theme.accent }]}>View all (4)</Text>
@@ -221,7 +236,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
                 borderColor: theme.primaryBorder,
               },
             ]}
-            onPress={() => onAskAssistant('Why was demand high today?')}
+            onPress={() => onAskAssistant('Why was electricity demand so high today, and how can I save on my bill?')}
             activeOpacity={0.8}
           >
             <View style={styles.askContent}>
@@ -230,10 +245,10 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               </View>
               <View style={styles.askTexts}>
                 <Text style={[styles.askTitle, { color: theme.textPrimary }]}>
-                  Ask why demand changed
+                  Ask BigBachat AI: How to Save Money &amp; Power
                 </Text>
                 <Text style={[styles.askSubtitle, { color: theme.textSecondary }]}>
-                  "Why was demand high today?" · Grounded in energy filings
+                  "How can I lower my electricity bill today?" · Pocket &amp; planet tips
                 </Text>
               </View>
             </View>

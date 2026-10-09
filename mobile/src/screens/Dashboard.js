@@ -57,46 +57,46 @@ export default function Dashboard() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00ffcc" />}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>Energy Dashboard</Text>
-        <Text style={styles.subtitle}>Meter: {meterData.id}</Text>
-        <Text style={styles.status}>Status: {meterData.status}</Text>
+        <Text style={styles.title}>Home Energy & Meter Safety</Text>
+        <Text style={styles.subtitle}>Meter ID: {meterData.id}</Text>
+        <Text style={styles.status}>Status: {meterData.status === 'ACTIVE' ? 'Active & Running Safely' : meterData.status}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Instantaneous Power</Text>
+        <Text style={styles.cardTitle}>Power In Use Right Now</Text>
         <View style={styles.row}>
           <View style={styles.metric}>
             <Text style={styles.value}>{currentReading?.active_power_kw?.toFixed(2) || '0.00'}</Text>
-            <Text style={styles.unit}>kW (Active)</Text>
+            <Text style={styles.unit}>kW (Live Power)</Text>
           </View>
           <View style={styles.metric}>
             <Text style={styles.value}>{currentReading?.reactive_power_kvar?.toFixed(2) || '0.00'}</Text>
-            <Text style={styles.unit}>kVAR (Reactive)</Text>
+            <Text style={styles.unit}>kVAR (Idle / Wasted)</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Grid Health</Text>
+        <Text style={styles.cardTitle}>Voltage & Appliance Safety</Text>
         <View style={styles.row}>
           <View style={styles.metric}>
             <Text style={styles.value}>{currentReading?.voltage_v?.toFixed(1) || '0.0'}</Text>
-            <Text style={styles.unit}>Voltage (V)</Text>
+            <Text style={styles.unit}>Voltage (Safe ~230V)</Text>
           </View>
           <View style={styles.metric}>
             <Text style={styles.value}>{currentReading?.current_a?.toFixed(1) || '0.0'}</Text>
-            <Text style={styles.unit}>Current (A)</Text>
+            <Text style={styles.unit}>Current Flow (A)</Text>
           </View>
           <View style={styles.metric}>
             <Text style={styles.value}>{currentReading?.frequency_hz?.toFixed(2) || '0.00'}</Text>
-            <Text style={styles.unit}>Freq (Hz)</Text>
+            <Text style={styles.unit}>Grid Rhythm (50 Hz)</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Cumulative Energy</Text>
-        <Text style={styles.largeValue}>{cumulativeReading?.total_active_energy_kwh?.toFixed(2) || '0.00'} kWh</Text>
+        <Text style={styles.cardTitle}>Total Electricity Used (Bill Units)</Text>
+        <Text style={styles.largeValue}>{cumulativeReading?.total_active_energy_kwh?.toFixed(2) || '0.00'} Units (kWh)</Text>
       </View>
     </ScrollView>
   );

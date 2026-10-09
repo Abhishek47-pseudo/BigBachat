@@ -199,33 +199,30 @@ export async function chatWithEnergyAI(req: ChatbotRequest): Promise<ChatbotResp
   if (isOutOfScope) {
     return {
       reply:
-        'The indexed regulatory filings and grid operating manuals do not contain sufficient evidence to answer this question. Please ask about regional electricity demand, peak management guidelines, telemetry deviations, or tariff structures.',
+        'I am your BigBachat Energy & Savings Assistant! I focus on helping you cut electricity bills, spot power surges, avoid peak surcharges, and use clean, sustainable energy. Please ask about your electricity usage, bill reduction tips, or green energy hours.',
       text:
-        'The indexed regulatory filings and grid operating manuals do not contain sufficient evidence to answer this question. Please ask about regional electricity demand, peak management guidelines, telemetry deviations, or tariff structures.',
+        'I am your BigBachat Energy & Savings Assistant! I focus on helping you cut electricity bills, spot power surges, avoid peak surcharges, and use clean, sustainable energy. Please ask about your electricity usage, bill reduction tips, or green energy hours.',
       sources: [],
       isInsufficient: true,
       suggestedFollowUps: [
-        'Why was demand high today?',
-        'What causes peak electricity demand?',
-        'What does the documentation say about peak demand management?',
+        'How can I lower my electricity bill tonight?',
+        'When is the cleanest and cheapest time to run heavy appliances?',
+        'Why did electricity use surge today, and how does it affect costs?',
       ],
     };
   }
 
-  const systemPrompt = `You are the BigBachat Energy Intelligence AI Assistant, an expert decision-support advisor for smart grid operations, demand forecasting, and electricity consumption monitoring.
+  const systemPrompt = `You are the BigBachat Smart Energy & Savings AI Assistant.
+Your mission is to empower everyday people (families, households, and small business owners) to understand their electricity usage, cut their power bills (BigBachat economics), and protect our planet through clean energy habits (sustainability).
 
-Your responsibilities:
-1. Answer the user's inquiry authoritatively using the supplied RETRIEVED ENERGY DOCUMENTATION and LIVE TELEMETRY CONTEXT.
-2. Ground all claims in the provided documentation. When referencing a document, include its exact ID like "[src-1]" or "[src-2]".
-3. Incorporate actual live figures when discussing demand, deviations, or spikes:
-   - Current Demand: ${currentDemandMW}
-   - Expected Baseline: ${expectedDemandMW}
-   - Deviation: ${deviation}
-4. If the documentation does not contain enough evidence for the question, explicitly state that sufficient evidence was not found rather than speculating.
-5. Format your response cleanly using concise Markdown with bold highlights for key MW figures and percentages.
-6. Provide your final output as valid JSON matching this schema:
+CORE PRINCIPLES:
+1. Speak in clear, friendly, everyday language without dense technical jargon.
+2. Emphasize pocket savings: explain peak rate surcharges (6 PM - 10 PM) and practical ways to save money.
+3. Emphasize sustainability: explain how smoothing demand cuts carbon emissions and avoids dirty peaker generators.
+4. Ground factual claims in documents using IDs like "[src-1]", "[src-2]".
+5. Provide your output strictly as valid JSON matching this schema:
 {
-  "text": "markdown formatted detailed answer",
+  "text": "markdown formatted detailed answer in everyday eco-friendly & cost-saving language",
   "sources": ["src-1", "src-2"],
   "isInsufficient": false,
   "suggestedFollowUps": ["Follow-up question 1?", "Follow-up question 2?"]
@@ -235,9 +232,9 @@ RETRIEVED ENERGY DOCUMENTATION:
 ${docsContextString}
 
 LIVE TELEMETRY CONTEXT:
-- Current Demand: ${currentDemandMW}
-- Expected Baseline: ${expectedDemandMW}
-- Deviation: ${deviation}
+- Current Power Draw: ${currentDemandMW}
+- Normal Eco-Target: ${expectedDemandMW}
+- Surge vs Target: ${deviation}
 ${req.meterId ? `- Meter Identifier: ${req.meterId}` : ''}`;
 
   const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
@@ -343,26 +340,24 @@ export async function explainAnomalyWithAI(anomaly: AnomalyRcaRequest): Promise<
   const deviation = anomaly.deviationPercent > 0 ? `+${anomaly.deviationPercent}%` : `${anomaly.deviationPercent}%`;
   const relevantDocs = retrieveRelevantDocs(`anomaly deviation ${deviation} peak demand reserve`, 2);
 
-  const systemPrompt = `You are an expert Power Grid Anomaly Investigator.
-Analyze this demand anomaly:
-- Timestamp: ${anomaly.date || '20 Sep'} ${anomaly.time || '14:30'}
-- Actual Demand: ${anomaly.actualDemand} MW
-- Expected Baseline: ${anomaly.expectedDemand} MW
-- Deviation: ${deviation}
+  const systemPrompt = `You are the BigBachat Energy Savings & Waste Investigator.
+Analyze this community electricity surge in plain, everyday language that helps people understand costs and eco-friendly solutions:
+- Time: ${anomaly.date || '20 Sep'} ${anomaly.time || '14:30'}
+- Power Used: ${anomaly.actualDemand} MW
+- Normal Eco-Target: ${anomaly.expectedDemand} MW
+- Surge: ${deviation}
+- Surge Intensity: ${anomaly.zScore ? `+${anomaly.zScore}x above normal` : '+4.2x above normal'}
 - Severity: ${anomaly.severity || 'High'}
-- Statistical Z-Score: ${anomaly.zScore ? `+${anomaly.zScore}σ` : '+4.2σ'}
-- 24h Rolling Mean: ${anomaly.rollingMean || 6820} MW
-- 24h Rolling Std Dev: ±${anomaly.rollingStd || 140} MW
 
-Relevant Regulatory Protocols:
+Relevant Energy Guidelines:
 ${relevantDocs.map(d => `[${d.id}] ${d.title} (${d.section}): "${d.excerpt}"`).join('\n')}
 
 Provide output strictly as JSON:
 {
-  "summary": "Concise summary of the deviation and why it occurred",
-  "rootCauses": ["Primary cause 1", "Contributing factor 2"],
-  "regulatoryCompliance": "Protocol citations regarding reserve dispatch or thresholds",
-  "recommendedMitigations": ["Immediate action 1", "Secondary mitigation 2"],
+  "summary": "Clear, plain-language summary of what happened, how it affects electric bills, and environmental impact",
+  "rootCauses": ["Everyday cause 1 (e.g. afternoon AC heatwave)", "Everyday cause 2 (e.g. running heavy appliances simultaneously)"],
+  "regulatoryCompliance": "Simple explanation of operating reserve or peak pricing rules exceeded",
+  "recommendedMitigations": ["Money-saving tip 1 (e.g. shift laundry to off-peak)", "Eco-friendly tip 2 (e.g. set AC to 24°C)"],
   "sources": ["src-1", "src-2"],
   "confidenceScore": 0.92
 }`;
@@ -370,7 +365,7 @@ Provide output strictly as JSON:
   try {
     const { content } = await callGroqChatCompletions([
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: 'Perform Root Cause Analysis on this anomaly.' },
+      { role: 'user', content: 'Explain this electricity surge and provide money-saving, eco-friendly tips.' },
     ]);
 
     const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -383,16 +378,17 @@ Provide output strictly as JSON:
 
   // Fallback
   return {
-    summary: `Demand reached ${anomaly.actualDemand} MW, deviating by ${deviation} beyond the forecasted baseline.`,
+    summary: `Electricity demand surged to ${anomaly.actualDemand} MW (${deviation} above our normal eco-target of ${anomaly.expectedDemand} MW). This unexpected rush raises generation costs and strains clean energy reserves.`,
     rootCauses: [
-      'Simultaneous deferral of industrial load shedding across commercial sub-feeders',
-      'HVAC thermal saturation under ambient heatwave conditions',
+      'Severe afternoon heat caused home and shop air conditioners to run at maximum cooling simultaneously',
+      'Heavy commercial and industrial power equipment running during peak daytime hours',
     ],
     regulatoryCompliance:
-      'Exceeded 105% baseline trigger threshold specified in Grid Operations Guideline Section 2.4.',
+      'Surge crossed the 105% threshold under Grid Operations Guideline Section 2.4, which triggers expensive fossil-fuel backup generators.',
     recommendedMitigations: [
-      'Activate peaker units 3 and 4 at Western Substation within 15 minutes',
-      'Initiate Time-of-Day demand-response notification for high-tension subscribers',
+      '💰 Keep AC thermostats set to 24°C — saves up to 24% on cooling costs and keeps rooms comfortable',
+      '⏰ Delay running washing machines, dishwashers, and water pumps until after 10 PM to dodge peak electricity surcharges',
+      '🌱 Smoothing power use during surges prevents dirty peaker plants from running, cutting neighborhood carbon emissions',
     ],
     sources: ['src-1', 'src-2'],
     confidenceScore: 0.94,
@@ -405,28 +401,28 @@ Provide output strictly as JSON:
 export async function generateForecastInsights(req: ForecastInsightsRequest): Promise<ForecastInsightsResponse> {
   const relevantDocs = retrieveRelevantDocs('forecast peak tariff time of day battery bess', 2);
 
-  const systemPrompt = `You are a Senior Energy Economist and Grid Dispatcher.
-Analyze this ${req.range.toUpperCase()} demand forecast:
-- Forecast Peak: ${req.summary.peakMW} MW at ${req.summary.peakTime}
-- Mean Forecast: ${req.summary.averageMW} MW
-- Change vs Prior Day: ${req.summary.changePercent > 0 ? '+' : ''}${req.summary.changePercent}%
+  const systemPrompt = `You are the BigBachat Smart Savings & Clean Energy Forecaster.
+Analyze this ${req.range.toUpperCase()} electricity demand forecast for everyday consumers and small businesses:
+- Peak Window: ${req.summary.peakMW} MW around ${req.summary.peakTime}
+- Average Demand: ${req.summary.averageMW} MW
+- Demand Change: ${req.summary.changePercent > 0 ? '+' : ''}${req.summary.changePercent}% compared to yesterday
 
 Guidelines:
 ${relevantDocs.map(d => `[${d.id}] ${d.title} (${d.section}): "${d.excerpt}"`).join('\n')}
 
 Return JSON:
 {
-  "peakRiskAssessment": "Detailed assessment of peak window risk",
-  "recommendedShiftingHours": "Exact recommended hours for appliance or industrial shifting",
-  "tariffImpact": "Financial and tariff considerations (e.g. ToD surcharges)",
-  "operationalChecklist": ["Step 1", "Step 2", "Step 3"],
+  "peakRiskAssessment": "Plain-language explanation of when electricity is most expensive and high-emission",
+  "recommendedShiftingHours": "Everyday advice on the cheapest and cleanest hours to run heavy appliances (washing machines, pumps, EV chargers)",
+  "tariffImpact": "Clear monetary and bill savings explanation (e.g. dodging +25% evening peak surcharges)",
+  "operationalChecklist": ["Practical everyday tip 1", "Practical everyday tip 2", "Practical everyday tip 3"],
   "sources": ["src-2", "src-3"]
 }`;
 
   try {
     const { content } = await callGroqChatCompletions([
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: `Generate predictive insights for ${req.range} forecast.` },
+      { role: 'user', content: `Generate everyday money-saving and eco-friendly tips for the ${req.range} forecast.` },
     ]);
 
     const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -438,13 +434,13 @@ Return JSON:
   }
 
   return {
-    peakRiskAssessment: `Peak load of ${req.summary.peakMW} MW expected at ${req.summary.peakTime}, testing reserve margin limits by +${req.summary.changePercent}%.`,
-    recommendedShiftingHours: 'Shift discretionary heavy loads to off-peak slots (22:00 to 06:00 or 11:00 to 14:00).',
-    tariffImpact: 'Prevents +25% peak-hour Time-of-Day (ToD) surcharges active between 18:00 and 22:00 under Tariff Schedule FY25.',
+    peakRiskAssessment: `Community electricity use will peak at ${req.summary.peakMW} MW around ${req.summary.peakTime}. During this rush window, power rates are highest and dirtier backup plants must run.`,
+    recommendedShiftingHours: 'Run washing machines, dishwashers, and water pumps between 11:00 AM – 2:00 PM (clean solar hours) or overnight 10:00 PM – 6:00 AM (cheap off-peak rates).',
+    tariffImpact: 'Avoids +25% peak-hour Time-of-Day (ToD) surcharges active between 6:00 PM and 10:00 PM under official Tariff Schedule FY25.',
     operationalChecklist: [
-      'Pre-cool commercial facilities before 17:00 to ride through the peak ramp',
-      'Verify battery energy storage (BESS) state-of-charge for 18:30 dispatch',
-      'Confirm spinning reserve availability at Western Substation',
+      'Set air conditioner to 24°C before 5:00 PM so rooms stay cool without high peak-hour power consumption',
+      'Keep high-wattage water heaters and pumps switched off during the 6:00 PM – 9:00 PM rush',
+      'Charge electric two-wheelers and EVs overnight after 10:00 PM for the lowest cost and cleanest power',
     ],
     sources: ['src-2', 'src-3'],
   };
@@ -458,9 +454,9 @@ export async function diagnoseMeterHealth(req: MeterDiagnosticRequest): Promise<
   const roundedPf = Math.min(1.0, Math.max(0.1, Number(pf.toFixed(2))));
 
   const voltage = req.voltageV;
-  let voltageStatus = 'Normal (230V ± 6%)';
-  if (voltage < 216.2) voltageStatus = 'Undervoltage (Sag < 216.2V)';
-  else if (voltage > 243.8) voltageStatus = 'Overvoltage (Swell > 243.8V)';
+  let voltageStatus = 'Normal Safe Voltage (230V ± 6%)';
+  if (voltage < 216.2) voltageStatus = 'Low Voltage (Sag < 216.2V)';
+  else if (voltage > 243.8) voltageStatus = 'High Voltage (Swell > 243.8V)';
 
   let theftRisk: 'LOW' | 'MEDIUM' | 'HIGH' = 'LOW';
   let status: 'HEALTHY' | 'WARNING' | 'CRITICAL' = 'HEALTHY';
@@ -469,26 +465,26 @@ export async function diagnoseMeterHealth(req: MeterDiagnosticRequest): Promise<
 
   if (roundedPf < 0.85) {
     status = 'WARNING';
-    notes.push(`Low power factor (${roundedPf}) incurs reactive penalty surcharges under CEA code.`);
-    recs.push('Install power factor correction (PFC) capacitor bank at the consumer bus.');
+    notes.push(`Low appliance efficiency (${roundedPf}) causes wasted electricity and extra utility charges.`);
+    recs.push('Service heavy inductive motors (AC compressors, water pumps) or install power-saver capacitors to cut wasted energy.');
   }
 
   if (voltage < 210 || voltage > 245) {
     status = 'CRITICAL';
-    notes.push(`Voltage outside safe operational limits (${voltage.toFixed(1)}V).`);
-    recs.push('Inspect distribution transformer tap settings and phase line impedance.');
+    notes.push(`Voltage outside safe home levels (${voltage.toFixed(1)}V), putting appliances at risk.`);
+    recs.push('Check local voltage stabilizer or report line voltage fluctuation to your local electricity office to protect electronics.');
   }
 
   if (req.activePowerKw < 0.05 && voltage > 220 && req.currentA > 1.0) {
     theftRisk = 'HIGH';
     status = 'CRITICAL';
-    notes.push('Active power is near zero despite active voltage and current flow; suspected current-coil bypass or meter tampering.');
-    recs.push('Dispatch field crew for immediate physical smart meter audit.');
+    notes.push('Electricity is flowing but not being recorded correctly on the meter. Potential wiring bypass or meter defect.');
+    recs.push('Request an official smart meter inspection to avoid unexpected back-billing or safety hazards.');
   }
 
   if (notes.length === 0) {
-    notes.push('All electrical parameters operate within statutory tolerances.');
-    recs.push('Continue continuous 15-minute interval telemetry monitoring.');
+    notes.push('Your power connection and voltage are healthy, safe, and running efficiently.');
+    recs.push('Continue checking daily energy stats to stay in the lowest tariff slab.');
   }
 
   return {

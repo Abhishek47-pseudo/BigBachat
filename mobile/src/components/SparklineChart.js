@@ -59,14 +59,14 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
         <View style={styles.metricsCompare}>
           <View style={styles.inlineMetric}>
             <View style={[styles.legendDot, { backgroundColor: theme.primary }]} />
-            <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Actual: </Text>
+            <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Used: </Text>
             <Text style={[styles.inlineValue, { color: theme.textPrimary }]}>
               {selectedPoint.actual.toLocaleString()} MW
             </Text>
           </View>
           <View style={styles.inlineMetric}>
             <View style={[styles.legendDot, { backgroundColor: theme.textMuted }]} />
-            <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Exp: </Text>
+            <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Eco-Goal: </Text>
             <Text style={[styles.inlineValue, { color: theme.textSecondary }]}>
               {selectedPoint.expected.toLocaleString()} MW
             </Text>

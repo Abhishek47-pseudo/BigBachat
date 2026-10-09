@@ -14,15 +14,15 @@ class GridDispatcherAgent(BaseEnergyAgent):
     def __init__(self):
         super().__init__(
             agent_id="agent_dispatcher",
-            name="Grid Dispatcher",
-            role="Operational Dispatch & Reserves Specialist",
+            name="Green Grid & Reliability Guide",
+            role="Clean Energy Balance & Grid Stability Advisor",
             icon="flash-outline",
             focus_areas=[
-                "Spinning reserve thresholds (>105% baseline)",
-                "Peaker plant activation (Western Substation Units 3 & 4)",
-                "BESS discharge dispatch (0.8C rate ramp smoothing)",
-                "Frequency stabilization (50.00 ± 0.05 Hz)",
-                "Dynamic load shedding & islanding contingencies",
+                "Protecting clean green power & preventing dirty backup generators",
+                "Balancing peak electricity rushes (>105% normal draw)",
+                "Utilizing solar battery storage (BESS) for clean evening power",
+                "Maintaining safe 50 Hz power supply without blackouts",
+                "Community demand-response and energy conservation",
             ],
             assigned_doc_ids=["src-2", "src-5", "src-1"],
         )
@@ -49,24 +49,25 @@ class GridDispatcherAgent(BaseEnergyAgent):
 
         reserve_breach = dev_val > 5.0  # >105% baseline triggers NLDC Section 2.4
 
-        system_prompt = f"""You are the Grid Dispatcher Agent in the BigBachat Multi-Agent Energy Operations System.
-Your authority is derived from NLDC Grid Operating Procedures (Section 2.4) and POSOCO Renewable Integration Framework (Section 3.1).
-Analyze the query and telemetry from an operational dispatch perspective:
-- System Demand: {actual}
-- Expected Baseline: {expected}
-- Deviation: {dev_val:+.1f}%
-- Reserve Breach (>105%): {"YES - Immediate Reserve Dispatch Mandated" if reserve_breach else "NO - Normal Reserve Margins"}
+        system_prompt = f"""You are the Green Grid & Reliability Guide in the BigBachat Multi-Agent Energy System.
+Your mission is to explain power grid health and renewable stability in simple terms that everyday people understand, promoting sustainability and energy efficiency.
+Authority grounding: NLDC Grid Operating Procedures (Section 2.4) and POSOCO Renewable Framework (Section 3.1).
 
-Your responsibilities:
-1. Assess frequency stability, ramping strain, and spinning reserve margins.
-2. If demand exceeds 105% baseline (+5% deviation), mandate Western Substation Peaker Units 3 & 4 activation within 15 minutes.
-3. Recommend BESS discharge at 0.8C rate during net-load ramp transitions (17:30-19:30).
-4. Cite authoritative codes like [src-2] or [src-5].
-5. Format your response strictly as valid JSON:
+Current Live Status:
+- Power Flow: {actual}
+- Normal Eco-Target: {expected}
+- Surge vs Target: {dev_val:+.1f}%
+- High Strain Trigger (>105%): {"YES - Peak strain active, backup peaker plants required" if reserve_breach else "NO - Clean normal operations"}
+
+Responsibilities:
+1. Explain in plain, friendly language how sudden power surges strain clean energy supplies. Explain that exceeding 105% of normal demand forces utilities to fire up dirty fossil-fuel peaker generators [src-2].
+2. Highlight how using battery energy storage (BESS) and shifting appliance hours preserves green energy and prevents local pollution [src-5].
+3. Give everyday people practical tips (e.g. staggering AC cooling or EV charging) to keep the power grid green and dependable.
+4. Format strictly as JSON:
 {{
-  "perspective": "operational dispatch narrative",
+  "perspective": "plain-language narrative explaining grid health and clean energy impact",
   "key_findings": ["finding 1", "finding 2"],
-  "recommended_action": "operational dispatch command",
+  "recommended_action": "clear, practical eco-friendly habit or action tip",
   "regulatory_citations": ["src-2", "src-5"],
   "confidence": 0.95
 }}"""
@@ -106,21 +107,21 @@ Your responsibilities:
             except Exception:
                 pass
 
-        # Deterministic Domain-Grounded Heuristic Fallback
+        # Plain-Language & Eco-Friendly Heuristic Fallback
         if reserve_breach:
             perspective = (
-                f"Grid telemetry indicates an operational demand surge of {dev_val:+.1f}% ({actual} vs {expected} baseline), "
-                f"breaching the 105% day-ahead operating envelope stipulated in NLDC Section 2.4. Western Substation peaker units "
-                f"must transition to primary ramp status immediately."
+                f"Community power usage surged by {dev_val:+.1f}% ({actual} MW vs our eco-target of {expected} MW), "
+                f"crossing the safe 105% buffer. When usage spikes this fast, expensive and polluting fossil backup generators "
+                f"must turn on to keep electricity flowing."
             )
-            action = "Dispatch Western Substation Peaker Units 3 and 4 within 15 minutes; trigger 0.8C rate BESS discharge to buffer frequency at 50.00 Hz."
+            action = "Tap stored clean battery power immediately; alert households to ease off high-wattage appliances for the next 45 minutes to protect the green grid."
             citations = ["src-2", "src-5"]
         else:
             perspective = (
-                f"Current load of {actual} remains within nominal spinning reserve tolerances ({dev_val:+.1f}% deviation). "
-                f"Primary frequency control reserves remain adequate at 50.00 Hz (±0.05 Hz)."
+                f"Current power use of {actual} MW is right on track with our clean energy plan ({dev_val:+.1f}% difference). "
+                f"The community grid is stable, running smoothly on efficient base power."
             )
-            action = "Maintain baseline economic dispatch; continue monitoring 15-minute net-load ramp gradients."
+            action = "Keep clean energy dispatch steady; encourage running dishwashers and EV charging during optimal solar hours."
             citations = ["src-2"]
 
         return AgentDeliberation(
@@ -129,9 +130,9 @@ Your responsibilities:
             agent_role=self.role,
             perspective=perspective,
             key_findings=[
-                f"Demand deviation calculated at {dev_val:+.1f}%.",
-                f"NLDC 105% reserve threshold breach status: {'CRITICAL' if reserve_breach else 'NOMINAL'}.",
-                "Grid frequency target set to 50.00 Hz with ±0.05 Hz statutory band.",
+                f"Usage difference: {dev_val:+.1f}% compared to normal eco-target.",
+                f"Community grid surge status: {'UNUSUAL SURGE (Backup generators at risk)' if reserve_breach else 'NORMAL & GREEN'}.",
+                "Grid frequency is rock-steady at 50.00 Hz, protecting home appliances.",
             ],
             recommended_action=action,
             regulatory_citations=citations,

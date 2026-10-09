@@ -147,10 +147,10 @@ class EnergySupervisorOrchestrator:
         if len(deliberations) == 1:
             d = deliberations[0]
             directive = (
-                f"### {d.agent_name} Analysis\n\n"
+                f"### {d.agent_name} - Savings & Eco Guidance\n\n"
                 f"{d.perspective}\n\n"
-                f"**Mandated Directive**: {d.recommended_action}\n\n"
-                f"**Regulatory Grounding**: {', '.join(d.regulatory_citations)}"
+                f"**💡 Action Tip**: {d.recommended_action}\n\n"
+                f"**Official Energy Guidance**: {', '.join(f'[{c}]' for c in d.regulatory_citations)}"
             )
             return MultiAgentConsensusResponse(
                 synthesized_directive=directive,
@@ -175,13 +175,13 @@ class EnergySupervisorOrchestrator:
         )
 
         directive_text = (
-            f"### 🤝 Multi-Agent Collaborative Consensus Directive\n\n"
-            f"The **BigBachat Energy Intelligence Panel** ({len(deliberations)} autonomous specialist agents) "
-            f"has concluded cross-disciplinary deliberation with a **{consensus_score:.1f}% Consensus Agreement**:\n\n"
+            f"### 🤝 BigBachat Team Consensus (Savings & Eco Plan)\n\n"
+            f"The **BigBachat Advisory Panel** ({len(deliberations)} energy & finance specialists) "
+            f"has aligned on your query with a **{consensus_score:.1f}% Consensus Agreement**:\n\n"
             f"{summary_points}\n\n"
-            f"#### 📋 Unified Operational Action Plan\n"
+            f"#### 🌱 Pocket Savings & Planet Action Plan\n"
             + "\n".join([f"1. {a}" for a in action_plan])
-            + f"\n\n**Statutory Citations Validated**: {', '.join(f'[{c}]' for c in all_citations)}"
+            + f"\n\n**Official Energy Filings Consulted**: {', '.join(f'[{c}]' for c in all_citations)}"
         )
 
         return MultiAgentConsensusResponse(

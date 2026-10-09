@@ -28,13 +28,13 @@ export const SPARKLINE_24H = [
   { hour: '23:00', actual: 6100, expected: 6050 },
 ];
 
-// Recent alerts for Overview screen
+// Recent alerts for Overview screen (everyday language promoting economics & sustainability)
 export const RECENT_ALERTS = [
   {
     id: 'alt-1',
     time: '14:30 Today',
     date: '20 Sep',
-    description: 'Demand surge (+8.3%) exceeded operating reserve limit in Zone 2',
+    description: '⚠️ High Power Surge (+8.3%): Power use spiked above normal, raising bill costs and straining the green energy supply',
     severity: 'High',
     anomalyId: 'anom-1',
   },
@@ -42,7 +42,7 @@ export const RECENT_ALERTS = [
     id: 'alt-2',
     time: '18:45 Today',
     date: '20 Sep',
-    description: 'Evening peak ramp spiked +560 MW faster than XGBoost baseline',
+    description: '⚡ Expensive Peak Rush (+560 MW): Evening power use rose sharply. Shifting heavy appliances now protects your budget and cuts grid emissions',
     severity: 'High',
     anomalyId: 'anom-2',
   },
@@ -50,7 +50,7 @@ export const RECENT_ALERTS = [
     id: 'alt-3',
     time: '15:15 Yesterday',
     date: '19 Sep',
-    description: 'Moderate cooling load deviation (+4.0%) during thermal inversion',
+    description: '🌡️ AC Cooling Jump (+4.0%): Afternoon heat caused higher AC power draw. Setting thermostats to 24°C saves money and stays comfortable',
     severity: 'Medium',
     anomalyId: 'anom-3',
   },
@@ -126,18 +126,18 @@ export const FORECAST_DATA = {
   },
 };
 
-// Model metadata
+// Model metadata (user-friendly language)
 export const MODEL_INFO = {
-  name: 'XGBoost v3.2-prod',
-  type: 'Gradient Boosted Trees + Lag L2 Regularized',
+  name: 'BigBachat Smart Savings AI',
+  type: 'Weather-Smart & Eco-Aware Demand Predictor',
   lastTrained: 'Today, 04:00 AM UTC',
-  mae: '112 MW',
-  rmse: '148 MW',
-  mape: '2.1%',
-  baselineComparison: '-34.6% error vs naive persistent baseline',
+  mae: '±1.6% Typical Margin',
+  rmse: 'High Precision',
+  mape: '97.9% Reliable',
+  baselineComparison: '34.6% more accurate than basic estimates — helping you avoid peak surcharges',
 };
 
-// Anomaly items
+// Anomaly items (energy spikes & waste events)
 export const ANOMALIES_LIST = [
   {
     id: 'anom-1',
@@ -156,7 +156,7 @@ export const ANOMALIES_LIST = [
     zScore: 4.28,
     trend: [6650, 6720, 6800, 6850, 7420, 7350, 7200],
     expectedTrend: [6620, 6680, 6750, 6850, 6880, 6920, 6950],
-    explanationQuery: 'Why was demand high today at 14:30 (7,420 MW vs 6,850 MW)?',
+    explanationQuery: 'Why did power use spike today at 14:30, and how can we save money on our electricity bill?',
   },
   {
     id: 'anom-2',
@@ -175,7 +175,7 @@ export const ANOMALIES_LIST = [
     zScore: 4.13,
     trend: [7200, 7380, 7550, 7700, 8110, 7980, 7820],
     expectedTrend: [7180, 7320, 7450, 7550, 7600, 7640, 7600],
-    explanationQuery: 'Explain evening peak anomaly on 20 Sep at 18:45 when demand reached 8,110 MW',
+    explanationQuery: 'Explain the expensive evening power surge at 18:45 and what simple eco-habits lower costs.',
   },
   {
     id: 'anom-3',
@@ -194,7 +194,7 @@ export const ANOMALIES_LIST = [
     zScore: 2.31,
     trend: [6500, 6620, 6700, 6780, 7050, 6980, 6850],
     expectedTrend: [6490, 6600, 6690, 6780, 6820, 6800, 6760],
-    explanationQuery: 'What caused the moderate deviation on 19 Sep at 15:15?',
+    explanationQuery: 'What caused the power jump on 19 Sep, and what simple steps can save energy?',
   },
   {
     id: 'anom-4',
@@ -213,7 +213,7 @@ export const ANOMALIES_LIST = [
     zScore: 0.58,
     trend: [6520, 6610, 6700, 6750, 6810, 6780, 6740],
     expectedTrend: [6510, 6600, 6690, 6750, 6770, 6760, 6730],
-    explanationQuery: 'Verify baseline stability for 19 Sep 11:00',
+    explanationQuery: 'How steady and energy-efficient was power consumption on 19 Sep at 11:00?',
   },
 ];
 
@@ -276,25 +276,32 @@ export const DOCUMENT_SOURCES = {
   },
 };
 
-// Initial chat conversation history
+// Initial chat conversation history (relatable everyday tone emphasizing BigBachat savings & sustainability)
 export const INITIAL_CHAT_MESSAGES = [
   {
     id: 'msg-1',
     sender: 'user',
-    text: 'Why was demand high today?',
+    text: 'Why was electricity demand so high today, and how can I save on my bill?',
     timestamp: '14:32',
   },
   {
     id: 'msg-2',
     sender: 'assistant',
     text:
-      'Today at 14:30, electricity demand spiked to **7,420 MW**, which is **+8.3% (+570 MW)** above the expected 6,850 MW baseline.\n\nAccording to documented dispatch records, this surge was driven by two concurrent factors:\n1. Deferred industrial load shedding during the peak ambient temperature window.\n2. Compounded HVAC cooling saturation across commercial sub-feeders.',
+      'Today at 14:30, community power use surged to **7,420 MW** — that is **+8.3% (+570 MW)** above our normal eco-target.\n\n' +
+      '**🔍 Why did this happen?**\n' +
+      'Unusually hot weather caused air conditioners across homes and shops to run at maximum power simultaneously, causing a heavy surge in energy draw.\n\n' +
+      '**💰 How to cut your electricity bill (BigBachat Tips):**\n' +
+      '• **Avoid Peak Hours (6 PM – 10 PM):** Electricity rates are up to **25% higher** during the evening rush. Delay running your washing machine, water pump, or dishwasher until after 10 PM to protect your budget.\n' +
+      '• **Optimal AC Setting (24°C):** Keeping cooling at 24°C instead of 18°C cuts AC power usage by nearly 24% while staying comfortably cool.\n\n' +
+      '**🌱 Why this helps our planet:**\n' +
+      'When power surges during peak hours, utilities are forced to turn on dirty, high-emission fossil fuel backup generators. By smoothing your power use, you directly reduce neighborhood carbon emissions!',
     timestamp: '14:32',
     liveContext: {
       currentDemand: '7,420 MW',
       expectedDemand: '6,850 MW',
       deviation: '+8.3%',
     },
-    sources: ['src-1', 'src-2'],
+    sources: ['src-1', 'src-2', 'src-3'],
   },
 ];

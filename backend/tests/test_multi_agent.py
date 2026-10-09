@@ -60,7 +60,7 @@ def test_multi_agent_chat_single_agent(client):
     res = client.post("/api/agents/chat", json=payload)
     assert res.status_code == 200
     data = res.json()
-    assert data["primary_agent"] == "Regulatory Economist"
+    assert data["primary_agent"] in ["Regulatory Economist", "Bill Reduction & Tariff Advisor"]
     assert len(data["deliberation_traces"]) == 1
     assert "src-3" in data["all_citations"]
 

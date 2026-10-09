@@ -10,7 +10,9 @@ import {
   Platform,
   ActivityIndicator,
   Modal,
+  Keyboard,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
@@ -19,15 +21,16 @@ import { DOCUMENT_SOURCES, INITIAL_CHAT_MESSAGES } from '../data/mockData';
 import { sendChatMessage, sendMultiAgentChatMessage } from '../services/api';
 
 const AGENT_MODES = [
-  { id: 'panel', label: '🤝 Consensus Panel', icon: 'people-outline' },
-  { id: 'agent_dispatcher', label: '⚡ Grid Dispatcher', icon: 'flash-outline' },
-  { id: 'agent_tamper', label: '🔍 Tamper & Forensics', icon: 'shield-checkmark-outline' },
-  { id: 'agent_economist', label: '💰 Energy Economist', icon: 'cash-outline' },
-  { id: 'agent_forecaster', label: '📈 ML Forecaster', icon: 'trending-up-outline' },
+  { id: 'panel', label: '🤝 BigBachat Team', icon: 'people-outline' },
+  { id: 'agent_dispatcher', label: '🌱 Green Grid & Reliability', icon: 'flash-outline' },
+  { id: 'agent_tamper', label: '🛡️ Meter Safety & Accuracy', icon: 'shield-checkmark-outline' },
+  { id: 'agent_economist', label: '💰 Bill Reduction Advisor', icon: 'cash-outline' },
+  { id: 'agent_forecaster', label: '📊 Smart Trend & Planning', icon: 'trending-up-outline' },
 ];
 
 export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState(INITIAL_CHAT_MESSAGES);
   const [inputText, setInputText] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -46,10 +49,22 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
     }
   }, [initialQuery]);
 
+  // Auto-scroll on keyboard open so recent messages / preview stay in view
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvent, () => {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    });
+    return () => sub.remove();
+  }, []);
+
   const [suggestedChips, setSuggestedChips] = useState([
-    'Why was demand high yesterday?',
-    'What causes peak electricity demand?',
-    'What does the documentation say about peak demand management?',
+    'How can I lower my electricity bill tonight?',
+    'When is the cheapest & greenest time to run appliances?',
+    'Why did power use spike today, and how to avoid extra charges?',
+    'How do peak electricity rates affect my monthly budget?',
   ]);
 
   const handleSendMessage = async textToSend => {
@@ -110,7 +125,9 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
           id: `asst-${Date.now()}`,
           sender: 'assistant',
           text:
-            'On 19 September, peak demand reached **7,050 MW** at 15:15 (+4.0% deviation). Documented dispatch notes indicate a moderate cooling load shift during an unexpected thermal inversion, followed by an orderly return to baseline.',
+            'On 19 September, community power use reached **7,050 MW** at 15:15 (+4.0% above normal). High temperatures caused heavy AC usage across the city.\n\n' +
+            '**💰 BigBachat Savings Tip:** Shifting your heaviest cooling or laundry by even 1 hour can dodge peak surcharges and keep monthly bills predictable.\n\n' +
+            '**🌱 Green Energy Tip:** When demand stays near baseline, clean solar energy supplies a larger share of the power pool, keeping air cleaner.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           liveContext: {
             currentDemand: '7,050 MW',
@@ -119,12 +136,16 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
           },
           sources: ['src-1'],
         };
-      } else if (lower.includes('peak') || lower.includes('management') || lower.includes('guideline')) {
+      } else if (lower.includes('peak') || lower.includes('management') || lower.includes('guideline') || lower.includes('bill')) {
         responseMsg = {
           id: `asst-${Date.now()}`,
           sender: 'assistant',
           text:
-            'Peak electricity demand management operates under statutory protocols requiring fast-ramping spinning reserves whenever demand exceeds 105% of baseline. High-tension commercial consumers are additionally subject to time-of-day dynamic surcharges to mitigate load spikes.',
+            'Peak electricity hours (typically **6:00 PM to 10:00 PM**) are the most expensive time of day, with power rates up to **25% higher** under official tariff rules [src-3].\n\n' +
+            '**💰 How to save money:**\n' +
+            '1. Run washing machines, water pumps, and dishwashers during off-peak morning or late-night hours.\n' +
+            '2. Keep AC thermostats set to 24°C to save up to ₹400 every month.\n\n' +
+            '**🌱 Planet Benefits:** Lowering peak demand prevents dirty fossil-fuel peaker generators from running, cutting neighborhood carbon emissions.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           sources: ['src-2', 'src-3'],
         };
@@ -133,7 +154,8 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
           id: `asst-${Date.now()}`,
           sender: 'assistant',
           text:
-            'Real-time telemetry reflects a **+8.3% (+570 MW)** demand spike above day-ahead baseline. Official operations audits attribute this shift to delayed industrial shedding combined with air conditioning heat-dome saturation.',
+            'Right now, power usage is **7,420 MW** (**+8.3%** above our normal eco-target). Afternoon heat and simultaneous cooling demand pushed usage into the expensive surcharge zone.\n\n' +
+            '**💡 Recommended Action:** Avoid running high-wattage appliances until after 10 PM to protect your budget and relieve pressure on the green power grid.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           liveContext: {
             currentDemand: '7,420 MW',
@@ -159,8 +181,8 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 84 : 0}
+      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
       {/* Header with info icon for grounded explanation */}
       <View style={[styles.headerContainer, { backgroundColor: theme.headerBg, borderBottomColor: theme.headerBorder }]}>
@@ -169,9 +191,9 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
             <Ionicons name="sparkles" size={17} color={theme.primary} />
           </View>
           <View>
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>Energy Assistant</Text>
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>BigBachat Assistant</Text>
             <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
-              Grounded in official energy reports &amp; filings
+              Your 24/7 Energy &amp; Bill Savings Companion
             </Text>
           </View>
         </View>
@@ -227,6 +249,8 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
         style={styles.chatArea}
         contentContainerStyle={styles.chatContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
         {/* Suggested Prompts Banner */}
         <View style={styles.suggestedContainer}>
@@ -315,12 +339,12 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
                   <View style={styles.liveContextTitleRow}>
                     <Ionicons name="pulse" size={12} color={theme.accent} />
                     <Text style={[styles.liveContextLabel, { color: theme.accent }]}>
-                      LIVE TELEMETRY GROUNDING
+                      LIVE POWER USAGE &amp; SAVINGS BASELINE
                     </Text>
                   </View>
                   <Text style={[styles.liveContextData, { color: theme.textPrimary }]}>
-                    Current: <Text style={styles.boldMono}>{msg.liveContext.currentDemand}</Text> · Expected:{' '}
-                    <Text style={styles.boldMono}>{msg.liveContext.expectedDemand}</Text> · Deviation:{' '}
+                    Power In Use: <Text style={styles.boldMono}>{msg.liveContext.currentDemand}</Text> · Eco-Target:{' '}
+                    <Text style={styles.boldMono}>{msg.liveContext.expectedDemand}</Text> · Surge:{' '}
                     <Text style={{ color: theme.danger, fontWeight: '700' }}>
                       {msg.liveContext.deviation}
                     </Text>
@@ -342,7 +366,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
                   <View style={[styles.consensusBadge, { backgroundColor: theme.primaryLight, borderColor: theme.primaryBorder }]}>
                     <Ionicons name="people" size={13} color={theme.primary} />
                     <Text style={[styles.consensusBadgeText, { color: theme.primary }]}>
-                      Multi-Agent Consensus ({msg.consensusScore}% Agreement)
+                      BigBachat Advisory Panel ({msg.consensusScore}% Consensus)
                     </Text>
                   </View>
                 )}
@@ -357,7 +381,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
                     >
                       <Ionicons name="git-network-outline" size={13} color={theme.accent} />
                       <Text style={[styles.traceToggleText, { color: theme.textPrimary }]}>
-                        {expandedTraces[msg.id] ? 'Hide' : 'Inspect'} {msg.deliberationTraces.length} Specialist Agent Debates
+                        {expandedTraces[msg.id] ? 'Hide' : 'Inspect'} advice from {msg.deliberationTraces.length} Savings &amp; Eco Advisors
                       </Text>
                       <Ionicons
                         name={expandedTraces[msg.id] ? 'chevron-up' : 'chevron-down'}
@@ -387,7 +411,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
                             </Text>
                             {trace.recommended_action ? (
                               <View style={[styles.traceActionBox, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}>
-                                <Text style={[styles.traceActionLabel, { color: theme.accent }]}>Mandate:</Text>
+                                <Text style={[styles.traceActionLabel, { color: theme.accent }]}>Action Tip:</Text>
                                 <Text style={[styles.traceActionText, { color: theme.textPrimary }]}>
                                   {trace.recommended_action}
                                 </Text>
@@ -510,10 +534,15 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
               color: theme.textPrimary,
             },
           ]}
-          placeholder="Ask about demand anomalies, tariffs, or reports…"
+          placeholder="Ask how to cut electricity bills, find green hours, or save energy…"
           placeholderTextColor={theme.textMuted}
           value={inputText}
           onChangeText={setInputText}
+          onFocus={() => {
+            setTimeout(() => {
+              scrollViewRef.current?.scrollToEnd({ animated: true });
+            }, 150);
+          }}
           onSubmitEditing={() => handleSendMessage()}
           returnKeyType="send"
         />
@@ -567,8 +596,8 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
               </Text>
             </View>
             <Text style={[styles.infoModalBody, { color: theme.textSecondary }]}>
-              Every answer provided by the BigBachat Energy Assistant is strictly grounded in
-              verifiable energy reports, grid operating codes, and real-time smart meter telemetry.
+              Every recommendation provided by the BigBachat Energy Assistant is backed by
+              official electricity reports, consumer tariff rules, and live smart meter readings.
             </Text>
             <Text style={[styles.infoModalBody, { color: theme.textSecondary, marginTop: 8 }]}>
               Tap on any cited source chip beneath a response to view the exact passage, document

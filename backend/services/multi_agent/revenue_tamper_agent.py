@@ -14,15 +14,15 @@ class RevenueTamperAgent(BaseEnergyAgent):
     def __init__(self):
         super().__init__(
             agent_id="agent_tamper",
-            name="Revenue & Tamper Investigator",
-            role="Revenue Protection & Meter Forensics Specialist",
+            name="Meter Safety & Bill Accuracy Specialist",
+            role="Appliance Safety & Accurate Billing Auditor",
             icon="shield-checkmark-outline",
             focus_areas=[
-                "Voltage sag/swell compliance (CEA 230V ± 6%: 216.2V - 243.8V)",
-                "Power factor penalty triggers (<0.85 lag surcharge)",
-                "Zero-consumption bypass & neutral disturbance fraud",
-                "BIS IS 16444 anti-tamper telemetry and optical seal logs",
-                "Physical enforcement & Electricity Act Sec 135 scheduling",
+                "Safe home voltage (216V - 244V) to prevent appliance burnout and costly repairs",
+                "Appliance energy efficiency (power factor) to avoid penalty surcharges",
+                "Smart meter wiring health and preventing hazardous electrical faults",
+                "Protecting consumer bills from measurement errors or illegal tampering",
+                "Ensuring fair billing and long appliance lifespan",
             ],
             assigned_doc_ids=["src-4", "src-6"],
         )
@@ -50,25 +50,26 @@ class RevenueTamperAgent(BaseEnergyAgent):
         pf_penalty = pf < 0.85
         bypass_risk = tamper_flag or (voltage > 215.0 and power_kw <= 0.001)
 
-        system_prompt = f"""You are the Revenue Protection & Tamper Investigator Agent in the BigBachat Multi-Agent Network.
-You enforce Central Electricity Authority (CEA) Power Quality Code Section 5.3 and BIS IS 16444 Anti-Tamper Protocols.
-Analyze this meter telemetry:
-- Meter Identifier: {meter_id}
-- Bus Voltage: {voltage:.1f} V (Nominal: 230V ± 6%: 216.2V - 243.8V)
-- Power Factor: {pf:.2f} (Penalty threshold: <0.85 lag)
-- Active Load: {power_kw:.2f} kW
-- Bypass / Tamper Suspicion: {"CRITICAL TAMPER RISK" if bypass_risk else "NORMAL"}
+        system_prompt = f"""You are the Meter Safety & Bill Accuracy Specialist in the BigBachat System.
+Your mission is to protect consumer wallets and home appliances from electrical hazards, power waste, and inaccurate billing.
+Authority grounding: Central Electricity Authority (CEA) Power Quality Code Section 5.3 and BIS IS 16444 Meter Standards.
 
-Your responsibilities:
-1. Identify if voltage sags/swells violate CEA single-phase thresholds (216.2V - 243.8V).
-2. Flag reactive penalty surcharges if power factor drops below 0.85.
-3. Diagnose potential illegal meter bypass if voltage is live (>215V) but current/load is persistent 0 kWh.
-4. Recommend formal field audit under Section 135 of Electricity Act if tampering suspected.
-5. Provide response strictly as valid JSON:
+Meter Telemetry Inspection:
+- Meter ID: {meter_id}
+- Voltage Level: {voltage:.1f} V (Safe Band: 216V to 244V)
+- Energy Efficiency (Power Factor): {pf:.2f} (Penalty threshold: <0.85)
+- Active Load: {power_kw:.2f} kW
+- Wiring / Tamper Anomaly: {"CRITICAL SAFETY & BILLING CONCERN" if bypass_risk else "HEALTHY & NORMAL"}
+
+Responsibilities:
+1. Explain in plain, helpful language whether the voltage is safe for home electronics (refrigerators, TVs, motors). Low or high voltage can ruin expensive home appliances [src-4].
+2. Explain power factor in terms of energy efficiency: poor efficiency wastes power and leads to extra penalty charges on commercial electricity bills.
+3. If voltage is present but 0 power is registered, explain that this indicates a potential dangerous wiring fault, neutral disconnect, or meter bypass that requires an official inspection to ensure safety.
+4. Format strictly as JSON:
 {{
-  "perspective": "tamper & power quality analysis narrative",
+  "perspective": "consumer-friendly safety and billing accuracy analysis in plain language",
   "key_findings": ["finding 1", "finding 2"],
-  "recommended_action": "enforcement or audit directive",
+  "recommended_action": "clear safety or cost-protection recommendation",
   "regulatory_citations": ["src-4"],
   "confidence": 0.92
 }}"""
@@ -110,39 +111,38 @@ Your responsibilities:
             except Exception:
                 pass
 
-        # Deterministic Heuristic Fallback
+        # Plain-Language Meter Safety & Bill Accuracy Heuristic Fallback
         findings = []
         citations = ["src-4"]
         if bypass_risk:
             perspective = (
-                f"Severe anomaly detected on meter {meter_id}: Terminal bus voltage is energized at {voltage:.1f}V "
-                f"while recorded active load is {power_kw:.2f} kW. Under CEA Section 5.3 and BIS IS 16444, persistent zero-load "
-                f"with nominal line voltage is a high-probability indicator of shunt bypass or CT circuit disconnection."
+                f"Urgent safety check needed on meter {meter_id}: Electricity is live at {voltage:.1f}V, but the meter reads {power_kw:.2f} kW. "
+                f"This means power is passing through unrecorded, possibly due to loose wiring, a faulty connection, or a bypass defect."
             )
-            action = f"Issue immediate dispatch order for Revenue Protection Squad. Perform optical seal audit on {meter_id}."
-            findings.append("Active bus voltage detected with zero active energy consumption.")
-            findings.append("Suspicion of physical meter shunt or neutral loop manipulation.")
+            action = f"Request an authorized technician visit for meter {meter_id} to ensure wiring safety and prevent unexpected retroactive bills."
+            findings.append("Power is active but not registering on the counter.")
+            findings.append("Safety risk: Wiring or meter sensor needs inspection.")
         elif voltage_abnormal:
             perspective = (
-                f"Meter {meter_id} recorded voltage of {voltage:.1f}V, violating CEA Section 5.3 statutory band "
-                f"(216.2V to 243.8V). Feeder exhibits localized phase voltage unbalance."
+                f"Meter {meter_id} detected voltage of {voltage:.1f}V, which is outside the safe 216V–244V range. "
+                f"Unstable voltage can strain household electronics like refrigerators and AC compressors."
             )
-            action = "Dispatch distribution transformer technician to adjust off-circuit tap changer (OCTC)."
-            findings.append(f"Voltage excursion: {voltage:.1f}V outside 216.2V - 243.8V statutory tolerance.")
+            action = "Keep sensitive electronics protected on voltage stabilizers and inform local utility technicians to balance neighborhood transformer power."
+            findings.append(f"Voltage alert: {voltage:.1f}V outside normal safe range (216V–244V).")
         elif pf_penalty:
             perspective = (
-                f"Operating power factor is {pf:.2f}, breaching CEA minimum standard of 0.85 lag. "
-                f"Consumer is inducing excessive inductive reactive load (kVAR)."
+                f"Appliance power efficiency is {pf:.2f} (ideal is 0.85 to 1.0). "
+                f"Motors or old compressors are wasting electricity and drawing penalty surcharges on monthly bills."
             )
-            action = "Levy reactive power surcharge on upcoming billing cycle; mandate capacitor bank installation."
-            findings.append(f"Power factor {pf:.2f} breaches 0.85 threshold, incurring reactive surcharge.")
+            action = "Service older motor appliances (pumps, ACs) or use energy-saver capacitors to cut wasted power and stop penalty fees."
+            findings.append(f"Appliance efficiency score {pf:.2f} is below 0.85, causing wasted power and fees.")
         else:
             perspective = (
-                f"Power quality parameters for {meter_id} comply fully with CEA Section 5.3. "
-                f"Voltage ({voltage:.1f}V) and Power Factor ({pf:.2f}) reside comfortably within statutory limits."
+                f"Meter {meter_id} is running smoothly, safely, and recording accurately. "
+                f"Voltage ({voltage:.1f}V) and appliance efficiency ({pf:.2f}) are within safe, eco-friendly standards."
             )
-            action = "No revenue or power quality infractions detected. Continue automated interval logging."
-            findings.append("Voltage and power factor within CEA statutory limits.")
+            action = "No issues detected. Continue following smart usage habits to keep bills low."
+            findings.append("Safe voltage and efficient power flow verified.")
 
         return AgentDeliberation(
             agent_id=self.agent_id,

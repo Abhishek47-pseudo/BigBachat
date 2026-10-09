@@ -24,6 +24,7 @@
 | **Phase 12** | Containerization & Deployment | ✅ Completed | 100% |
 | **Phase 13** | Documentation, Project Report & Viva Prep | ✅ Completed | 100% |
 | **Phase 14** | Multi-Agent Intelligence Architecture & Grid Orchestration | ✅ Completed | 100% |
+| **Phase 15** | Bill Predictor & Tariff Slab Tracker ("Bachat Engine") (Module 1) | ✅ Completed | 100% |
 
 ---
 
@@ -378,7 +379,68 @@ Phase 14 → Multi-Agent Architecture & Grid Orchestration
 
 ---
 
-## 🏃 11-Sprint Execution Plan
+### Phase 15 — Bill Predictor & Tariff Slab Tracker ("Bachat Engine") (Module 1)
+**Goal**: Demystify household electricity expenditure through real-time month-end projections, tiered SERC tariff slab progress tracking, Time-of-Day (ToD) peak surcharge calculator, and user-configurable budget ceilings with velocity alerts.
+
+- [x] **Bachat Engine Tariff Service ([backend/services/billing_service.py](file:///d:/PBL%20VII/backend/services/billing_service.py))**:
+  - [x] Progressive SERC Slab Computation: Lifeline Subsidized (0–100 kWh @ ₹3.50), Standard Domestic (101–300 kWh @ ₹5.80), Peak Tier (301+ kWh @ ₹7.90).
+  - [x] Fixed charges (₹110/mo), Fuel Adjustment Charge (FAC @ ₹0.38/kWh), and 5% State Electricity Duty.
+  - [x] Month-to-date (MTD) diurnal run-rate projection and previous month comparison with savings delta and trend indicator (*e.g., "Trending ₹420 lower than last month (-17.3%)"*).
+  - [x] Time-of-Day (ToD) peak surcharge analyzer (+25% during 18:00–22:00) and appliance shifting simulation (washing machine, geyser, dishwasher saving up to ₹380/mo).
+  - [x] Monthly budget ceiling evaluation with 10% velocity breach warning status.
+- [x] **FastAPI Billing Endpoints ([backend/api/billing.py](file:///d:/PBL%20VII/backend/api/billing.py))**:
+  - [x] `GET /api/billing/estimate?meter_id={id}&budget_cap={cap}`: Full live projected bill and slab telemetry.
+  - [x] `POST /api/billing/simulate`: Dynamic appliance load shifting and savings recalculation.
+  - [x] `GET /api/billing/tariffs`: Public SERC tariff schedule, slab thresholds, and ToD peak windows.
+- [x] **Mobile Dashboard Integration (React Native / Expo)**:
+  - [x] `BillEstimatorCard.js` ([mobile/src/components/BillEstimatorCard.js](file:///d:/PBL%20VII/mobile/src/components/BillEstimatorCard.js)) integrated prominently into `OverviewScreen.js`.
+  - [x] Interactive tiered progress bar displaying capacity, percentage filled, active slab badge, and proactive threshold warnings (*"75 kWh remaining in Slab 2 before rate increases to ₹7.90/unit"*).
+  - [x] Interactive appliance shifting chips dynamically calculating instant monthly savings.
+  - [x] User-configurable budget ceiling selector (₹2,000, ₹2,500, ₹3,000, ₹3,500) with velocity progress bar.
+  - [x] Direct "Ask AI How to Maximize Slab Savings" action linking into `AssistantScreen`.
+- [x] **Automated Unit & Integration Tests**:
+  - [x] Automated test suite: [backend/tests/test_billing.py](file:///d:/PBL%20VII/backend/tests/test_billing.py) covering progressive slab math, estimate API, budget alerts, appliance simulation, and tariff schedules (5/5 tests passing).
+
+---
+
+### Phase 16 — Eco-Gamification & Carbon Offset Tracker (Module 6)
+**Goal**: Drive long-term behavioral change through streaks, eco-badges, tangible carbon offset metrics, and anonymous community benchmarks.
+
+- [x] **Environmental & Gamification Service ([backend/services/gamification_service.py](file:///d:/PBL%20VII/backend/services/gamification_service.py))**:
+  - [x] Greenhouse gas emissions calculation based on India Central Electricity Authority (CEA) grid emission factor ($0.82 \text{ kg CO}_2/\text{kWh}$).
+  - [x] Tangible real-world relatable equivalents: mature trees planted equivalent, clean EV kilometers powered, and smartphone charge cycles.
+  - [x] Eco-Badges catalog with multi-factor criteria evaluation:
+    - 🏅 **Peak Shifter**: Shifted heavy loads outside 18:00–22:00 peak hours for 5 consecutive days.
+    - 🌟 **Green Champion**: Maintained monthly consumption below eco-target (< 200 kWh).
+    - ⚡ **Vampire Hunter**: Reduced night-time idle base load below 150W.
+    - ☀️ **Solar Synchronizer**: Shifted daytime loads to peak solar irradiation hours (11:00–15:00).
+    - 🌳 **Forest Guardian**: Avoided >= 50 kg of cumulative CO2 emissions.
+    - 🛡️ **Surge Resistor**: Curtailed power consumption within 15 minutes of grid surge alerts.
+  - [x] Anonymous neighborhood benchmark and percentile ranking (e.g., *"You used 18% less electricity than similar homes in Mathura West"*).
+  - [x] Daily streaks, XP levels (e.g., `Lvl 3: Green Luminary`), 7-day streak history calendar, and daily eco-quests.
+  - [x] Interactive eco-action logger with real-time XP rewards.
+- [x] **FastAPI Gamification Endpoints ([backend/api/gamification.py](file:///d:/PBL%20VII/backend/api/gamification.py))**:
+  - [x] `GET /api/gamification/dashboard?meter_id={id}`: Aggregated dashboard profile with carbon metrics, badges, rank, streaks, and quest.
+  - [x] `GET /api/gamification/carbon?consumed_kwh={kwh}&baseline_kwh={baseline}`: Isolated CEA carbon metrics.
+  - [x] `GET /api/gamification/badges?meter_id={id}`: Full badge catalog with unlock progress.
+  - [x] `GET /api/gamification/neighborhood?projected_kwh={kwh}&locality={loc}`: Community distribution benchmark.
+  - [x] `POST /api/gamification/log-action`: Interactive action recording and point incrementation.
+- [x] **Mobile Dashboard Integration (React Native / Expo)**:
+  - [x] `EcoGamificationCard.js` ([mobile/src/components/EcoGamificationCard.js](file:///d:/PBL%20VII/mobile/src/components/EcoGamificationCard.js)) integrated prominently into `OverviewScreen.js`.
+  - [x] Tab switcher between `Carbon & Trees`, `Badges`, and `Eco-Rank`.
+  - [x] Hero card displaying CO2 avoided in kg, tree planting equivalent, and EV km range.
+  - [x] 7-day streak calendar with daily status indicators.
+  - [x] Interactive badge showcase with unlock status, tier colors, and detail modal.
+  - [x] Neighborhood benchmark comparative bar charts with percentile rank badge.
+  - [x] 1-tap eco-action chips awarding real-time XP with celebratory toast banner.
+  - [x] "Ask AI How to Reach Top 10% Eco-Rank" button linking directly into `AssistantScreen`.
+  - [x] Resilient offline fallback in [mobile/src/services/api.js](file:///d:/PBL%20VII/mobile/src/services/api.js).
+- [x] **Automated Unit & Integration Tests**:
+  - [x] Automated test suite: [backend/tests/test_gamification.py](file:///d:/PBL%20VII/backend/tests/test_gamification.py) covering CEA emission factors, badge unlock logic, neighborhood percentile, dashboard API, and action logger (5/5 tests passing).
+
+---
+
+## 🏃 13-Sprint Execution Plan
 
 - [x] **Sprint 1: Foundation** — Architecture definition, CEEW dataset acquisition, EDA report, missing data inspection.
 - [x] **Sprint 2: Data Pipeline** — `preprocessing.py`, `features.py`, lag & rolling feature generation, `processed_data.csv`.
@@ -391,3 +453,5 @@ Phase 14 → Multi-Agent Architecture & Grid Orchestration
 - [x] **Sprint 9: Integration & Evaluation** — Automated tests, end-to-end validation, comparative metric tables (23/23 passing test suite).
 - [x] **Sprint 10: Final Submission** — Academic thesis report, slide deck, demo recording, viva defense prep.
 - [x] **Sprint 11: Multi-Agent Operations** — Autonomous specialist agents, intent routing, collaborative consensus, and mobile UI integration.
+- [x] **Sprint 12: Bachat Engine (Module 1)** — Bill Predictor, SERC Tariff Slab Tracker, ToD Surcharge Calculator, and Budget Ceiling Alerts.
+- [x] **Sprint 13: Eco-Gamification & Carbon Offset (Module 6)** — CO2 avoided metrics, CEA 0.82 factor, tree equivalents, badges, streaks, and neighborhood Eco-Rank.

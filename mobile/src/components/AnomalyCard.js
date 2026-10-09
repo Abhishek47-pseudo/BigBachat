@@ -67,14 +67,14 @@ export default function AnomalyCard({ item, onPress }) {
       <View style={styles.contentRow}>
         <View style={styles.dataCol}>
           <View style={styles.metricPair}>
-            <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Actual:</Text>
+            <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Used:</Text>
             <Text style={[styles.actualValue, { color: theme.textPrimary }]}>
               {item.actualDemand.toLocaleString()} <Text style={styles.unit}>MW</Text>
             </Text>
           </View>
 
           <View style={styles.metricPair}>
-            <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Expected:</Text>
+            <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Eco-Target:</Text>
             <Text style={[styles.expectedValue, { color: theme.textMuted }]}>
               {item.expectedDemand.toLocaleString()} <Text style={styles.unit}>MW</Text>
             </Text>
@@ -95,7 +95,7 @@ export default function AnomalyCard({ item, onPress }) {
       <View style={styles.scoreRow}>
         <View style={styles.scoreLabelRow}>
           <Text style={[styles.scoreTitle, { color: theme.textMuted }]}>
-            Anomaly Score:
+            Spike Level:
           </Text>
           <Text style={[styles.scoreValue, { color: badgeColor }]}>
             {item.score.toFixed(2)} / 1.00

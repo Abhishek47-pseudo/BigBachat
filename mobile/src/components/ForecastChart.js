@@ -125,10 +125,10 @@ export default function ForecastChart({ points, height = 220 }) {
           ) : (
             <View style={styles.confidenceBadge}>
               <Text style={[styles.confidenceLabel, { color: theme.success }]}>
-                Historical Telemetry
+                Past Verified Usage
               </Text>
               <Text style={[styles.confidenceRange, { color: theme.textPrimary }]}>
-                Verified meter reading
+                Recorded community power
               </Text>
             </View>
           )}
@@ -250,17 +250,17 @@ export default function ForecastChart({ points, height = 220 }) {
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
           <View style={[styles.legendSolid, { backgroundColor: theme.chartHistorical }]} />
-          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Historical</Text>
+          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Past Usage</Text>
         </View>
 
         <View style={styles.legendItem}>
           <View style={[styles.legendDashed, { borderColor: theme.accent }]} />
-          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Forecast (XGBoost)</Text>
+          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Predicted (AI Forecast)</Text>
         </View>
 
         <View style={styles.legendItem}>
           <View style={[styles.legendBox, { backgroundColor: theme.chartBand }]} />
-          <Text style={[styles.legendText, { color: theme.textSecondary }]}>90% Band</Text>
+          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Expected Range</Text>
         </View>
       </View>
     </View>

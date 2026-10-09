@@ -243,23 +243,23 @@ def explain_anomaly_rca(anomaly_data: Dict[str, Any]) -> Dict[str, Any]:
     relevant_docs = retrieve_relevant_docs(f"anomaly deviation {dev_str} peak reserve peaker", limit=2)
     docs_context = "\n".join([f"[{d['id']}] {d['title']} ({d['section']}): \"{d['excerpt']}\"" for d in relevant_docs])
 
-    system_prompt = f"""You are a Senior Power Grid Anomaly Investigator.
-Analyze this demand anomaly:
-- Actual Demand: {actual} MW
-- Expected Baseline: {expected} MW
-- Deviation: {dev_str}
-- Statistical Z-Score: +{z_score}σ
+    system_prompt = f"""You are the BigBachat Energy Savings & Waste Investigator.
+Analyze this community electricity surge in plain, everyday language that helps people understand costs and eco-friendly solutions:
+- Power Used: {actual} MW
+- Normal Eco-Target: {expected} MW
+- Surge: {dev_str}
+- Surge Intensity: +{z_score}x above normal
 - Severity: {anomaly_data.get('severity', 'High')}
 
-Relevant Regulatory Protocols:
+Relevant Energy Guidelines:
 {docs_context}
 
 Provide output strictly as JSON matching this schema:
 {{
-  "summary": "Clear executive summary of the anomaly",
-  "rootCauses": ["Root cause 1", "Contributing factor 2"],
-  "regulatoryCompliance": "Citation of operating guidelines and reserve requirements",
-  "recommendedMitigations": ["Action 1", "Action 2"],
+  "summary": "Clear, plain-language summary of what happened, how it affects electric bills, and environmental impact",
+  "rootCauses": ["Everyday cause 1 (e.g. afternoon AC heatwave)", "Everyday cause 2 (e.g. running heavy appliances simultaneously)"],
+  "regulatoryCompliance": "Simple explanation of operating reserve or peak pricing rules exceeded",
+  "recommendedMitigations": ["Money-saving tip 1 (e.g. shift laundry to off-peak)", "Eco-friendly tip 2 (e.g. set AC to 24°C)"],
   "sources": ["src-1", "src-2"],
   "confidenceScore": 0.92
 }}"""
@@ -271,7 +271,7 @@ Provide output strictly as JSON matching this schema:
             model=preferred_model,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": "Execute Root Cause Analysis for this anomaly."},
+                {"role": "user", "content": "Explain this electricity surge and provide money-saving, eco-friendly tips."},
             ],
             temperature=0.2,
             max_tokens=800,
@@ -283,17 +283,18 @@ Provide output strictly as JSON matching this schema:
     except Exception as e:
         print(f"[Anomaly RCA Error]: {e}")
 
-    # Fallback response
+    # Fallback response in plain, economics & sustainability focused language
     return {
-        "summary": f"Demand reached {actual} MW ({dev_str} above expected baseline of {expected} MW), presenting a +{z_score}σ statistical anomaly.",
+        "summary": f"Electricity demand surged to {actual} MW ({dev_str} above our normal eco-target of {expected} MW). This unexpected rush raises generation costs and strains clean energy reserves.",
         "rootCauses": [
-            "Deferred industrial load shedding across commercial sub-feeders",
-            "HVAC thermal saturation under sustained ambient heatwave conditions",
+            "Severe afternoon heat caused home and shop air conditioners to run at maximum cooling simultaneously",
+            "Heavy commercial and industrial power equipment running during peak daytime hours",
         ],
-        "regulatoryCompliance": "Exceeded 105% baseline trigger threshold specified in Grid Operations Guideline Section 2.4.",
+        "regulatoryCompliance": "Surge crossed the 105% threshold under Grid Operations Guideline Section 2.4, which triggers expensive fossil-fuel backup generators.",
         "recommendedMitigations": [
-            "Activate peaker units 3 and 4 at Western Substation within 15 minutes",
-            "Initiate Time-of-Day demand-response notification for high-tension subscribers",
+            "💰 Keep AC thermostats set to 24°C — saves up to 24% on cooling costs and keeps rooms comfortable",
+            "⏰ Delay running washing machines, dishwashers, and water pumps until after 10 PM to dodge peak electricity surcharges",
+            "🌱 Smoothing power use during surges prevents dirty peaker plants from running, cutting neighborhood carbon emissions",
         ],
         "sources": ["src-1", "src-2"],
         "confidenceScore": 0.94,

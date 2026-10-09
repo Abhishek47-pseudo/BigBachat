@@ -30,10 +30,10 @@ export default function AnomaliesScreen({ onExplainAnomaly }) {
   ];
 
   const severityOptions = [
-    { label: 'All', value: 'all', count: anomalies.length },
-    { label: 'High', value: 'High', colorDot: theme.danger, count: anomalies.filter(a => a.severity === 'High').length },
+    { label: 'All Spikes', value: 'all', count: anomalies.length },
+    { label: 'High Surge', value: 'High', colorDot: theme.danger, count: anomalies.filter(a => a.severity === 'High').length },
     { label: 'Medium', value: 'Medium', colorDot: theme.warning, count: anomalies.filter(a => a.severity === 'Medium').length },
-    { label: 'Low', value: 'Low', colorDot: theme.success, count: anomalies.filter(a => a.severity === 'Low').length },
+    { label: 'Minor', value: 'Low', colorDot: theme.success, count: anomalies.filter(a => a.severity === 'Low').length },
   ];
 
   const onRefresh = () => {
@@ -61,7 +61,7 @@ export default function AnomaliesScreen({ onExplainAnomaly }) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bg }]}>
-      <Header title="Anomalies" subtitle="Real-time detector & statistical audit" showStatus={false} />
+      <Header title="Energy Spikes & Leaks" subtitle="Catch unusual power surges early to prevent high bills & waste" showStatus={false} />
 
       <ScrollView
         style={styles.scrollArea}
@@ -105,19 +105,19 @@ export default function AnomaliesScreen({ onExplainAnomaly }) {
           ]}
         >
           <View style={styles.summaryItem}>
-            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Detected</Text>
+            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Spikes Spotted</Text>
             <Text style={[styles.summaryVal, { color: theme.danger }]}>
               {filteredList.length} Events
             </Text>
           </View>
           <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
           <View style={styles.summaryItem}>
-            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Peak Deviation</Text>
+            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Biggest Surge</Text>
             <Text style={[styles.summaryVal, { color: theme.warning }]}>+8.3%</Text>
           </View>
           <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
           <View style={styles.summaryItem}>
-            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Most Affected</Text>
+            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Highest Surge Day</Text>
             <Text style={[styles.summaryVal, { color: theme.textPrimary }]}>20 Sep</Text>
           </View>
         </View>
@@ -148,10 +148,10 @@ export default function AnomaliesScreen({ onExplainAnomaly }) {
               <Ionicons name="checkmark-done-circle-outline" size={42} color={theme.success} />
             </View>
             <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-              No anomalies in this period
+              All Energy Use Normal &amp; Green
             </Text>
             <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-              Demand is behaving as expected within model thresholds.
+              No unusual power surges detected in this period. Electricity usage is operating efficiently on budget!
             </Text>
             <TouchableOpacity
               style={[styles.resetFilterBtn, { backgroundColor: theme.cardHover }]}

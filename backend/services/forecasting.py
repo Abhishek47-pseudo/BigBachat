@@ -307,21 +307,21 @@ def generate_forecast_insights_ai(range_val: str, summary: Dict[str, Any]) -> Di
     relevant_docs = retrieve_relevant_docs("forecast peak tariff time of day battery bess", limit=2)
     docs_context = "\n".join([f"[{d['id']}] {d['title']} ({d['section']}): \"{d['excerpt']}\"" for d in relevant_docs])
 
-    system_prompt = f"""You are a Senior Energy Economist and Grid Dispatcher.
-Analyze this {range_val.upper()} demand forecast:
-- Forecast Peak: {peak_mw} MW at {peak_time}
-- Mean Forecast: {summary.get('averageMW', 7120)} MW
-- Load Growth: +{change_pct}% vs prior baseline
+    system_prompt = f"""You are the BigBachat Smart Savings & Clean Energy Forecaster.
+Analyze this {range_val.upper()} electricity demand forecast for everyday consumers and small businesses:
+- Peak Window: {peak_mw} MW around {peak_time}
+- Average Demand: {summary.get('averageMW', 7120)} MW
+- Demand Change: +{change_pct}% compared to yesterday
 
-Relevant Regulations:
+Relevant Energy Filings:
 {docs_context}
 
 Return output strictly as JSON matching this schema:
 {{
-  "peakRiskAssessment": "Detailed risk assessment of peak window",
-  "recommendedShiftingHours": "Exact recommended hours for appliance or industrial shifting",
-  "tariffImpact": "Financial and tariff considerations (e.g. ToD surcharges)",
-  "operationalChecklist": ["Step 1", "Step 2", "Step 3"],
+  "peakRiskAssessment": "Plain-language explanation of when electricity is most expensive and high-emission",
+  "recommendedShiftingHours": "Everyday advice on the cheapest and cleanest hours to run heavy appliances (washing machines, pumps, EV chargers)",
+  "tariffImpact": "Clear monetary and bill savings explanation (e.g. dodging +25% evening peak surcharges)",
+  "operationalChecklist": ["Practical everyday tip 1", "Practical everyday tip 2", "Practical everyday tip 3"],
   "sources": ["src-2", "src-3"]
 }}"""
 
@@ -332,7 +332,7 @@ Return output strictly as JSON matching this schema:
             model=preferred_model,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Generate predictive insights for {range_val} forecast."},
+                {"role": "user", "content": f"Generate everyday money-saving and eco-friendly tips for the {range_val} forecast."},
             ],
             temperature=0.2,
             max_tokens=800,
@@ -345,13 +345,13 @@ Return output strictly as JSON matching this schema:
         print(f"[Forecast Insights Error]: {e}")
 
     return {
-        "peakRiskAssessment": f"Peak load of {peak_mw} MW projected at {peak_time}, testing operating reserves by +{change_pct}%.",
-        "recommendedShiftingHours": "Shift discretionary industrial operations and heavy cooling to off-peak periods (22:00 to 06:00 or 11:00 to 14:00).",
-        "tariffImpact": "Avoids +25% peak-hour Time-of-Day (ToD) surcharges active between 18:00 and 22:00 under Tariff Schedule FY25.",
+        "peakRiskAssessment": f"Community electricity use will peak at {peak_mw} MW around {peak_time}. During this rush window, power rates are highest and dirtier backup plants must run.",
+        "recommendedShiftingHours": "Run washing machines, dishwashers, and water pumps between 11:00 AM – 2:00 PM (clean solar hours) or overnight 10:00 PM – 6:00 AM (cheap off-peak rates).",
+        "tariffImpact": "Avoids +25% peak-hour Time-of-Day (ToD) surcharges active between 6:00 PM and 10:00 PM under official Tariff Schedule FY25.",
         "operationalChecklist": [
-            "Pre-cool commercial facilities before 17:00 to ride through peak ramp",
-            "Verify battery energy storage (BESS) state-of-charge for 18:30 dispatch",
-            "Confirm spinning reserve availability at Western Substation",
+            "Set air conditioner to 24°C before 5:00 PM so rooms stay cool without high peak-hour power consumption",
+            "Keep high-wattage water heaters and pumps switched off during the 6:00 PM – 9:00 PM rush",
+            "Charge electric two-wheelers and EVs overnight after 10:00 PM for the lowest cost and cleanest power",
         ],
         "sources": ["src-2", "src-3"],
     }

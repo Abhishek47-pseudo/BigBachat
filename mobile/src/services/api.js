@@ -226,3 +226,370 @@ export async function getForecastConsensusWithMultiAgent(forecastSummary) {
   }
 }
 
+/**
+ * Fetch Bachat Engine Live Bill Estimate & Tariff Slab Tracking (Module 1)
+ */
+export async function getBillingEstimate(meterId = 'MTR-001', budgetCap = 2500) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/billing/estimate?meter_id=${meterId}&budget_cap=${budgetCap}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getBillingEstimate failed, using offline Bachat Engine fallback:', err);
+    return {
+      meterId,
+      billingCycleDays: 30,
+      daysElapsed: 19,
+      daysRemaining: 11,
+      mtdKwh: 142.5,
+      dailyRunRateKwh: 7.5,
+      mtdBill: 1184.5,
+      projectedMonthKwh: 225.0,
+      projectedMonthBill: 2012.0,
+      previousMonthKwh: 285.0,
+      previousMonthBill: 2432.0,
+      billDeltaRs: -420.0,
+      billDeltaPercent: -17.3,
+      trendDirection: 'lower',
+      trendStatement: 'Trending ₹420 lower than last month (-17.3%)',
+      currentActiveSlab: 2,
+      currentSlabName: 'Slab 2 (Standard Domestic)',
+      currentRatePerKwh: 5.80,
+      unitsRemainingInSlab: 75.0,
+      nextSlabRate: 7.90,
+      slabWarning: '75 kWh remaining in Slab 2 before rate increases to ₹7.90/unit',
+      approachingSlab: false,
+      slabsBreakdown: [
+        {
+          slabNumber: 1,
+          label: 'Lifeline Subsidized',
+          range: '0 – 100 kWh',
+          ratePerKwh: 3.50,
+          consumedKwh: 100.0,
+          capacityKwh: 100.0,
+          cost: 350.0,
+          isFilled: true,
+          percentFilled: 100.0,
+        },
+        {
+          slabNumber: 2,
+          label: 'Standard Domestic',
+          range: '101 – 300 kWh',
+          ratePerKwh: 5.80,
+          consumedKwh: 125.0,
+          capacityKwh: 200.0,
+          cost: 725.0,
+          isFilled: false,
+          percentFilled: 62.5,
+        },
+        {
+          slabNumber: 3,
+          label: 'Peak Tier',
+          range: '301+ kWh',
+          ratePerKwh: 7.90,
+          consumedKwh: 0.0,
+          capacityKwh: null,
+          cost: 0.0,
+          isFilled: false,
+          percentFilled: 0.0,
+        },
+      ],
+      progressiveCostDetails: {
+        energyCharges: 1075.0,
+        fixedCharges: 110.0,
+        fuelAdjustmentCharges: 85.5,
+        electricityDuty: 59.25,
+        totalBill: 2012.0,
+      },
+      todAnalysis: {
+        peakWindow: '18:00 – 22:00',
+        peakSurchargePercent: 25,
+        estimatedPeakKwh: 60.8,
+        projectedPeakSurchargeRs: 195.0,
+        totalShiftingPotentialRs: 380.0,
+        applianceRecommendations: [
+          {
+            id: 'washing_machine',
+            name: 'Washing Machine',
+            icon: 'water-outline',
+            typical_kwh_per_cycle: 1.2,
+            monthly_cycles: 20,
+            monthly_saving_rs: 95.0,
+            recommended_window: 'Solar Hours (11:00 - 15:00) or Late Night',
+          },
+          {
+            id: 'water_heater',
+            name: 'Geyser / Water Heater',
+            icon: 'flame-outline',
+            typical_kwh_per_cycle: 2.0,
+            monthly_cycles: 30,
+            monthly_saving_rs: 185.0,
+            recommended_window: 'Off-Peak Morning (06:00 - 08:00) or Solar Noon',
+          },
+          {
+            id: 'heavy_iron_dishwasher',
+            name: 'Dishwasher & Ironing',
+            icon: 'restaurant-outline',
+            typical_kwh_per_cycle: 1.5,
+            monthly_cycles: 25,
+            monthly_saving_rs: 100.0,
+            recommended_window: 'Off-Peak Night (>22:00) or Solar Hours',
+          },
+        ],
+        summaryRecommendation: 'Shifting washing machine & water heater outside peak hours saves up to ₹380/month',
+      },
+      budgetCeiling: {
+        budgetCapRs: budgetCap,
+        projectedBillRs: 2012.0,
+        percentOfBudget: Math.round((2012.0 / budgetCap) * 1000) / 10,
+        status: 2012.0 > budgetCap * 1.10 ? 'CRITICAL' : 2012.0 > budgetCap ? 'WARNING' : 'ON_TRACK',
+        alertMessage:
+          2012.0 <= budgetCap
+            ? `✅ Budget On-Track: Projected bill (₹2,012) is well within your ₹${budgetCap.toLocaleString()} monthly target.`
+            : `⚠️ Over-Budget Alert: Projected bill (₹2,012) exceeds your ₹${budgetCap.toLocaleString()} budget!`,
+        exceedsBy10Percent: 2012.0 > budgetCap * 1.10,
+      },
+    };
+  }
+}
+
+/**
+ * Simulate tariff adjustment and appliance load shifting (Module 1)
+ */
+export async function simulateBilling(payload) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/billing/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] simulateBilling fallback:', err);
+    const savingsMap = {
+      washing_machine: 95.0,
+      water_heater: 185.0,
+      heavy_iron_dishwasher: 100.0,
+    };
+    let applianceSavings = 0;
+    (payload.shiftedApplianceIds || []).forEach(id => {
+      if (savingsMap[id]) applianceSavings += savingsMap[id];
+    });
+    const origBill = 2012.0;
+    const simBill = Math.max(0, origBill - applianceSavings);
+    return {
+      originalProjectedBill: origBill,
+      simulatedBill: simBill,
+      totalSavingsRs: applianceSavings,
+      adjustedKwh: payload.currentProjectedKwh || 225.0,
+      applianceSavingsRs: applianceSavings,
+      budgetCapRs: payload.budgetCap || 2500.0,
+      withinBudget: simBill <= (payload.budgetCap || 2500.0),
+    };
+  }
+}
+
+/**
+ * Fetch Eco-Gamification & Carbon Offset Dashboard (Module 6)
+ */
+export async function getEcoGamificationDashboard(meterId = 'MTR-001') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/gamification/dashboard?meter_id=${meterId}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getEcoGamificationDashboard fallback:', err);
+    return {
+      meterId,
+      timestamp: new Date().toISOString(),
+      userProfile: {
+        currentStreakDays: 6,
+        longestStreakDays: 14,
+        totalEcoPoints: 1420,
+        currentLevel: 3,
+        levelTitle: 'Green Luminary',
+        pointsInCurrentLevel: 420,
+        nextLevelPoints: 500,
+        levelProgressPercent: 84.0,
+        unlockedBadgesCount: 4,
+        totalBadgesCount: 6,
+      },
+      streakHistory: [
+        { dayIndex: 0, dayName: 'Mon', date: '04 Oct', status: 'completed', co2SavedKg: 2.1, pointsEarned: 50 },
+        { dayIndex: 1, dayName: 'Tue', date: '05 Oct', status: 'completed', co2SavedKg: 1.8, pointsEarned: 50 },
+        { dayIndex: 2, dayName: 'Wed', date: '06 Oct', status: 'completed', co2SavedKg: 2.4, pointsEarned: 50 },
+        { dayIndex: 3, dayName: 'Thu', date: '07 Oct', status: 'completed', co2SavedKg: 1.9, pointsEarned: 50 },
+        { dayIndex: 4, dayName: 'Fri', date: '08 Oct', status: 'completed', co2SavedKg: 2.2, pointsEarned: 50 },
+        { dayIndex: 5, dayName: 'Sat', date: '09 Oct', status: 'completed', co2SavedKg: 2.5, pointsEarned: 50 },
+        { dayIndex: 6, dayName: 'Sun', date: '10 Oct', status: 'active', co2SavedKg: 1.2, pointsEarned: 20 },
+      ],
+      carbonMetrics: {
+        gridEmissionFactorKgPerKwh: 0.82,
+        gridAuthority: 'Central Electricity Authority (CEA) Baseline Database',
+        consumedKwh: 215.0,
+        baselineKwh: 262.5,
+        unitsSavedKwh: 47.5,
+        percentSaved: 18.1,
+        co2EmittedKg: 176.3,
+        co2AvoidedKg: 38.95,
+        co2AvoidedTonnes: 0.039,
+        treesEquivalent: 21.5,
+        treesDisplayCount: 4,
+        relatableStatement: 'Equivalent to planting 4 mature trees this month',
+        evKmEquivalent: 332.5,
+        smartphonesCharged: 4750,
+        ledHoursEquivalent: 4750,
+      },
+      badges: [
+        {
+          id: 'peak_shifter',
+          title: 'Peak Shifter',
+          emoji: '🏅',
+          tier: 'Gold',
+          category: 'Load Shifting',
+          description: 'Shifted heavy appliances (washing machine, geyser) outside 18:00–22:00 peak hours for 5 consecutive days.',
+          criteria: '5 consecutive days without heavy load during peak hours',
+          pointsReward: 250,
+          unlocked: true,
+          progress: 100.0,
+          statusText: 'Streak Target Reached (6/5 days)!',
+          unlockedAt: 'Yesterday at 20:30',
+        },
+        {
+          id: 'green_champion',
+          title: 'Green Champion',
+          emoji: '🌟',
+          tier: 'Platinum',
+          category: 'Eco Budget',
+          description: 'Kept monthly consumption below the neighborhood eco-target (< 200 kWh) for an entire billing cycle.',
+          criteria: 'Monthly projected consumption < 200 kWh',
+          pointsReward: 500,
+          unlocked: false,
+          progress: 85.0,
+          statusText: '15.0 kWh above 200 kWh goal',
+          unlockedAt: null,
+        },
+        {
+          id: 'vampire_hunter',
+          title: 'Vampire Hunter',
+          emoji: '⚡',
+          tier: 'Silver',
+          category: 'Base Load',
+          description: 'Eliminated standby power waste, reducing night-time (02:00–05:00) base load below 150 Watts.',
+          criteria: 'Night idle standby load < 150W',
+          pointsReward: 150,
+          unlocked: true,
+          progress: 100.0,
+          statusText: 'Baseline 124W (Passed < 150W)',
+          unlockedAt: '3 days ago',
+        },
+        {
+          id: 'solar_synchronizer',
+          title: 'Solar Synchronizer',
+          emoji: '☀️',
+          tier: 'Silver',
+          category: 'Clean Energy',
+          description: 'Synchronized major energy tasks during peak solar irradiation hours (11:00–15:00).',
+          criteria: '30% or more daytime consumption concentrated during solar peak',
+          pointsReward: 200,
+          unlocked: true,
+          progress: 100.0,
+          statusText: '34% power synchronized with solar peak',
+          unlockedAt: 'Last week',
+        },
+        {
+          id: 'forest_guardian',
+          title: 'Forest Guardian',
+          emoji: '🌳',
+          tier: 'Gold',
+          category: 'Carbon Offset',
+          description: 'Saved over 50 kg of greenhouse gas (CO2) emissions through sustainable energy efficiency.',
+          criteria: 'Cumulative CO2 avoided >= 50 kg',
+          pointsReward: 350,
+          unlocked: true,
+          progress: 100.0,
+          statusText: '58.4 kg CO2 Avoided!',
+          unlockedAt: '2 days ago',
+        },
+        {
+          id: 'surge_resistor',
+          title: 'Surge Resistor',
+          emoji: '🛡️',
+          tier: 'Bronze',
+          category: 'Grid Reliability',
+          description: 'Successfully curtailed power draw within 15 minutes of a neighborhood peak surge notification.',
+          criteria: 'Response to grid surge alert',
+          pointsReward: 100,
+          unlocked: false,
+          progress: 60.0,
+          statusText: '1 of 2 surge alerts responded',
+          unlockedAt: null,
+        },
+      ],
+      neighborhood: {
+        locality: 'Mathura West',
+        sampleSize: 1240,
+        userProjectedKwh: 215.0,
+        neighborhoodAverageKwh: 262.5,
+        ecoLeaderTop10Kwh: 175.0,
+        differencePercent: 18.1,
+        comparisonStatement: 'You used 18% less electricity than similar homes in Mathura West',
+        percentileScore: 86,
+        percentileBadge: 'Top 14% in Mathura West',
+        performanceTier: 'Eco-Leader',
+        tierColor: 'success',
+        distribution: [
+          { tier: 'Top 10% Leaders', kwh: 175.0, isUser: false },
+          { tier: 'Your Home', kwh: 215.0, isUser: true },
+          { tier: 'Area Average', kwh: 262.5, isUser: false },
+          { tier: 'High Consumers (90%)', kwh: 354.0, isUser: false },
+        ],
+      },
+      dailyQuest: {
+        id: 'quest_peak_shave_today',
+        title: 'Evening Peak Shave Challenge',
+        description: 'Keep consumption below 2.0 kW during the evening peak rush (18:00–22:00).',
+        rewardPoints: 75,
+        rewardCo2Kg: 2.8,
+        isCompleted: false,
+        timeRemaining: '5h 15m remaining',
+      },
+      actionOptions: [
+        { id: 'shifted_laundry', label: 'Shifted Laundry to Afternoon', icon: 'water-outline', points: 40, kwhSaved: 1.2, category: 'Appliance Scheduling' },
+        { id: 'ac_thermostat_24', label: 'Maintained AC at 24°C+', icon: 'thermometer-outline', points: 50, kwhSaved: 2.5, category: 'Cooling Efficiency' },
+        { id: 'unplugged_vampire', label: 'Unplugged Night Standby Devices', icon: 'power-outline', points: 35, kwhSaved: 0.8, category: 'Vampire Load' },
+        { id: 'solar_water_heating', label: 'Used Solar Hours for Water Heater', icon: 'sunny-outline', points: 45, kwhSaved: 2.0, category: 'Solar Synergy' },
+      ],
+    };
+  }
+}
+
+/**
+ * Log an Eco Action to earn points and advance streaks (Module 6)
+ */
+export async function logEcoAction(meterId = 'MTR-001', actionId = 'shifted_laundry', customNote = null) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/gamification/log-action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ meterId, actionId, customNote }),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] logEcoAction fallback:', err);
+    return {
+      status: 'SUCCESS',
+      meterId,
+      actionId,
+      actionLabel: 'Logged Eco Action',
+      pointsAwarded: 40,
+      co2SavedKg: 0.98,
+      newTotalPoints: 1460,
+      streakIncremented: true,
+      congratulationsMessage: 'Great job! You earned +40 Eco-Points and prevented 0.98 kg of CO2 emissions.',
+    };
+  }
+}
+

@@ -12,6 +12,8 @@ from api.anomaly import router as anomaly_router
 from api.meters import router as meters_router
 from api.metrics import router as metrics_router
 from api.multi_agent import router as multi_agent_router
+from api.billing import router as billing_router
+from api.gamification import router as gamification_router
 
 app = FastAPI(
     title="BigBachat Energy Intelligence API",
@@ -35,6 +37,8 @@ app.include_router(anomaly_router)
 app.include_router(meters_router)
 app.include_router(metrics_router)
 app.include_router(multi_agent_router)
+app.include_router(billing_router)
+app.include_router(gamification_router)
 
 
 @app.get("/")
