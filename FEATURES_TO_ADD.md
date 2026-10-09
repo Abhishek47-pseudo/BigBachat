@@ -17,10 +17,11 @@ Building upon BigBachat's core strengths—**XGBoost demand forecasting**, **Iso
 | 1 | **Bill Predictor & Tariff Slab Tracker** | Residential & Commercial Consumers | Direct household savings & budget control | **P0 (Critical)** | ✅ **Implemented** |
 | 2 | **Appliance-Level Disaggregation (NILM)** | All Consumers | Actionable power consumption insights | **P0 (Critical)** | Planned |
 | 3 | **Live Ticking Telemetry & Meter Switcher** | Grid Operators, Demonstrators, Users | Real-time engagement & multi-property support | **P1 (High)** | Planned |
-| 4 | **Voice Assistant & Bilingual Localization (EN/HI)** | Everyday Indian Households | Accessibility & broad adoption | **P1 (High)** |
-| 5 | **Rooftop Solar & Net Metering (Prosumer Mode)** | Solar Rooftop Owners | Clean energy ROI & export tracking | **P1 (High)** |
+| 4 | **Voice Assistant & Bilingual Localization (EN/HI)** | Everyday Indian Households | Accessibility & broad adoption | **P1 (High)** | Planned |
+| 5 | **Rooftop Solar & Net Metering (Prosumer Mode)** | Solar Rooftop Owners | Clean energy ROI & export tracking | **P1 (High)** | Planned |
 | 6 | **Eco-Gamification & Carbon Offset Tracker** | Sustainability-Focused Consumers | Behavior change through rewards & streaks | **P2 (Medium)** | ✅ **Implemented** |
-| 7 | **In-App Notification Center & Energy Audit Reports** | Consumers & Utility Auditors | Proactive surge alerts & shareable audit PDFs | **P2 (Medium)** |
+| 7 | **In-App Notification Center & Energy Audit Reports** | Consumers & Utility Auditors | Proactive surge alerts & shareable audit PDFs | **P2 (Medium)** | Planned |
+| 8 | **Enterprise PostgreSQL & TimescaleDB Migration** | DevOps & Cloud Enterprise Infrastructure | Scalable timeseries storage & multi-tenant cloud clustering | **P2 (Future)** | Planned |
 
 ---
 
@@ -198,6 +199,33 @@ Ensure critical grid and tariff alerts are never missed, and allow users to expo
 
 ---
 
+### Module 8: Enterprise Cloud PostgreSQL & TimescaleDB Migration (Future Infrastructure)
+
+#### Objective
+Scale BigBachat from local single-tenant zero-config SQLite (`electricity_demand.db`) to an enterprise-grade, high-throughput cloud PostgreSQL 15+ / TimescaleDB cluster capable of ingesting millions of 15-minute smart meter intervals concurrently across multiple DISCOM utility circles.
+
+#### Rationale for Future Phase
+- **Current Architecture**: SQLite provides 100% self-contained, zero-configuration local execution with instant startup and no background daemon dependencies, which is ideal for development, testing, and academic project evaluation.
+- **Production Needs**: Real-world utility deployment requires distributed connection pooling, concurrent multi-feeder ingestion, table partitioning by timestamp and meter ID, and cloud managed failover (Supabase, Neon serverless, AWS Aurora).
+
+#### Key Capabilities
+1. **TimescaleDB Hypertables & Compression:**
+   - Automatic time-series chunking on `interval_data` and `instantaneous_readings` based on 7-day chunk intervals.
+   - Native columnar compression achieving up to 90% disk reduction for historical telemetry.
+2. **Connection Pooling & Concurrency:**
+   - PgBouncer or SQLAlchemy `QueuePool` configuration supporting thousands of concurrent HTTP POST telemetry flushes from smart meters.
+3. **Database Migration Pipeline (Alembic):**
+   - Automated schema evolution toolchain to version tables, indexes, and triggers across development, staging, and production.
+4. **Cloud Database Provisioning:**
+   - 1-click cloud configuration with managed PostgreSQL providers (Supabase / Neon / RDS) via standard `DATABASE_URL` environment variables.
+
+#### Technical Touchpoints
+- **ORM Configuration**: Toggle SQLAlchemy engine driver (`postgresql+psycopg2://` or `postgresql+asyncpg://`).
+- **Migration Scripts**: Initial Alembic baseline migration matching the unified schema.
+- **Docker Compose Profile**: Optional `--profile enterprise` service definition.
+
+---
+
 ## 🏗️ Architecture & Implementation Roadmap
 
 ```
@@ -213,6 +241,10 @@ Phase C: Advanced Sustainability & Reporting (Sprints 16-17)
 ├── Solar Prosumer & Net Metering (Module 5)
 ├── Eco-Gamification & Badges (Module 6)
 └── Notification Bell & PDF Export (Module 7)
+         ↓
+Phase D: Enterprise Infrastructure & Scaling (Future Development)
+├── Enterprise Cloud PostgreSQL & TimescaleDB Migration (Module 8)
+└── Automated Alembic Database Migrations & Cloud Clustered Replication
 ```
 
 ---
@@ -228,3 +260,4 @@ Phase C: Advanced Sustainability & Reporting (Sprints 16-17)
 | **Solar Prosumer Mode** | ⭐⭐⭐⭐ | Medium | **5th** |
 | **Eco-Badges & Carbon Offset** | ⭐⭐⭐ | Low | **6th** |
 | **Energy Audit PDF Export** | ⭐⭐⭐ | Medium | **7th** |
+| **Enterprise PostgreSQL & TimescaleDB** | ⭐⭐⭐⭐ | High | **8th (Future)** |

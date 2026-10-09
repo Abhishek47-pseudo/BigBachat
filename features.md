@@ -5,7 +5,7 @@ This document outlines the features implemented in the **BigBachat** Energy Inte
 ---
 
 ## 1. Backend & Data Layer
-- **PostgreSQL Database Integration**: Robust relational data storage for meters and time-series readings.
+- **SQLite Relational Data Storage**: Zero-configuration local database storage for smart meters and time-series telemetry (Enterprise PostgreSQL migration scheduled in future roadmap; see [FEATURES_TO_ADD.md](file:///d:/PBL%20VII/FEATURES_TO_ADD.md)).
 - **Prisma ORM Implementation**: Type-safe database queries and schema migrations.
 - **Synthetic Data Generation**: High-fidelity electricity telemetry generator with realistic daily curves, weather covariates, and anomaly injections.
 - **RESTful API**: Exposes `/api/meters/:id` and telemetry endpoints.

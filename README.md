@@ -7,7 +7,7 @@ A full-stack, AI-powered electricity demand monitoring and forecasting platform 
 - **Backend**: **FastAPI** (Python 3.12, Uvicorn, SQLAlchemy, Groq SDK, Pydantic)
 - **Multi-Agent Network**: Autonomous specialist agents (**Grid Dispatcher**, **Revenue & Tamper Investigator**, **Regulatory Economist**, **Forecasting Analyst**) coordinated by **EnergySupervisorOrchestrator** with consensus scoring
 - **AI / LLM Layer**: **Groq API** (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`) with **Retrieval-Augmented Generation (RAG)**
-- **Database**: PostgreSQL (Docker) with automatic SQLite local fallback
+- **Database**: SQLite local zero-configuration database (PostgreSQL enterprise migration in future roadmap)
 - **Frontend / Dashboard**: React Native (Expo SDK 57)
 - **ML / Analytics**: XGBoost Quantile Regression, Isolation Forest Anomaly Detection
 
@@ -18,6 +18,7 @@ A full-stack, AI-powered electricity demand monitoring and forecasting platform 
 - [Design & Architecture Specification](./design.md)
 - [Feature Specifications Checklist](./features.md)
 - [Master Roadmap & Sprint Progress Checklist](./ROADMAP_CHECKLIST.md)
+- [Future Enhancements & Features Roadmap](./FEATURES_TO_ADD.md)
 - [FastAPI Interactive Swagger Docs](http://localhost:3000/docs) (when server is running)
 
 ---
@@ -29,13 +30,13 @@ A full-stack, AI-powered electricity demand monitoring and forecasting platform 
 Copy `.env.example` to `.env` or populate your `backend/.env`:
 ```env
 PORT=3000
-DATABASE_URL="postgresql://postgres:password@localhost:5432/electricity_demand?schema=public"
+DATABASE_URL="sqlite:///./electricity_demand.db"
 GROQ_API_KEY=gsk_your_groq_key_here
 ```
 
 ### 2. Multi-Container Docker Deployment (Recommended)
 
-Run the entire platform (PostgreSQL 15, FastAPI backend, and Expo Web frontend with Nginx reverse proxy) in one command:
+Run the entire platform (FastAPI backend with SQLite persistence, and Expo Web frontend with Nginx reverse proxy) in one command:
 
 ```bash
 docker compose up --build

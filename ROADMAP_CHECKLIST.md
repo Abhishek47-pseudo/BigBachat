@@ -79,7 +79,7 @@ Phase 14 → Multi-Agent Architecture & Grid Orchestration
   - [x] ML Analytics: Isolation Forest, XGBoost / Statistical Baselines.
   - [x] Backend: FastAPI, Uvicorn, SQLAlchemy, Pydantic.
   - [x] LLM Engine: Groq SDK (`openai/gpt-oss-120b`).
-  - [x] Database: PostgreSQL (with local SQLite fallback).
+  - [x] Database: SQLite zero-configuration local database (PostgreSQL enterprise migration scheduled in future roadmap).
   - [x] Frontend / Dashboard: React Native (Expo SDK 57) for mobile and web.
 - [x] **Deliverables**:
   - [x] [design.md](file:///d:/PBL%20VII/design.md) (Architecture specifications)

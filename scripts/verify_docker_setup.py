@@ -32,20 +32,13 @@ def verify_docker_compose():
     assert "services" in data, "docker-compose.yml must define 'services'"
     services = data["services"]
 
-    # Verify Database Service
-    assert "db" in services, "db service missing in docker-compose.yml"
-    db_svc = services["db"]
-    assert "postgres" in db_svc.get("image", ""), "db service must use postgres image"
-    assert "healthcheck" in db_svc, "db service must declare healthcheck"
-    print("  [OK] Service 'db': PostgreSQL 15 with healthcheck & volume binding")
-
     # Verify Backend Service
     assert "backend" in services, "backend service missing in docker-compose.yml"
     backend_svc = services["backend"]
     assert backend_svc.get("build", {}).get("dockerfile") == "backend/Dockerfile", "backend must use backend/Dockerfile"
-    assert "depends_on" in backend_svc, "backend must declare depends_on db"
     assert "healthcheck" in backend_svc, "backend must declare healthcheck"
-    print("  [OK] Service 'backend': FastAPI runtime with healthy DB dependency & healthcheck")
+    assert "sqlite" in backend_svc.get("environment", {}).get("DATABASE_URL", ""), "backend must use SQLite DATABASE_URL"
+    print("  [OK] Service 'backend': FastAPI runtime with zero-config SQLite persistence & healthcheck")
 
     # Verify Frontend Service
     assert "frontend" in services, "frontend service missing in docker-compose.yml"
@@ -61,9 +54,9 @@ def verify_docker_compose():
     print("  [OK] Service 'simulator': Telemetry simulator with 'simulation' profile")
 
     # Verify Networks & Volumes
-    assert "postgres_data" in data.get("volumes", {}), "Named volume postgres_data missing"
+    assert "sqlite_data" in data.get("volumes", {}), "Named volume sqlite_data missing"
     assert "edemand_net" in data.get("networks", {}), "Named network edemand_net missing"
-    print("  [OK] Networks & Volumes: Bridge network 'edemand_net' and persistent volume 'postgres_data' configured")
+    print("  [OK] Networks & Volumes: Bridge network 'edemand_net' and persistent volume 'sqlite_data' configured")
     return True
 
 

@@ -1,4 +1,4 @@
-"""Full pipeline: simulator -> model (forecast + anomaly) -> backend API -> Postgres.
+"""Full pipeline: simulator -> model (forecast + anomaly) -> backend API -> SQLite database.
 
 Live:    python run_simulation.py --live --post http://localhost:3000/api/readings --interval 2
 Backfill: python run_simulation.py --post http://localhost:3000/api/readings --days 14 --faults

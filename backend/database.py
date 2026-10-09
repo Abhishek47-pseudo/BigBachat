@@ -15,23 +15,19 @@ from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./electricity_demand.db")
+# Primary database: Zero-configuration local SQLite
+# (PostgreSQL enterprise migration is scheduled for future phase; see FEATURES_TO_ADD.md Module 8)
+default_sqlite_path = os.path.join(os.path.dirname(__file__), "electricity_demand.db")
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{default_sqlite_path}")
 
-# Fallback to SQLite if DATABASE_URL contains postgresql but postgres isn't running
-if DATABASE_URL.startswith("postgresql"):
-    try:
-        # Test connection briefly
-        test_engine = create_engine(DATABASE_URL, connect_args={"connect_timeout": 2})
-        with test_engine.connect():
-            pass
-        engine = test_engine
-    except Exception:
-        # Fallback to SQLite for reliable local operation
-        sqlite_path = os.path.join(os.path.dirname(__file__), "electricity_demand.db")
-        DATABASE_URL = f"sqlite:///{sqlite_path}"
-        engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-else:
+# Ensure relative SQLite path resolves to backend directory across all working directories
+if DATABASE_URL in ("sqlite:///./electricity_demand.db", "sqlite:///electricity_demand.db") or DATABASE_URL.startswith("sqlite://"):
+    if DATABASE_URL in ("sqlite:///./electricity_demand.db", "sqlite:///electricity_demand.db"):
+        DATABASE_URL = f"sqlite:///{default_sqlite_path}"
     engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    # Future enterprise hook for PostgreSQL / cloud databases
+    engine = create_engine(DATABASE_URL)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
