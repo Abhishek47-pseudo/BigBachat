@@ -41,11 +41,17 @@ export async function sendChatMessage(message, options = {}) {
     return {
       text: data.text || data.reply,
       reply: data.reply || data.text,
+      intent: data.intent || 'general',
       sources: data.sources || [],
+      citations: data.citations || [],
+      telemetry: data.telemetry || null,
       liveContext: data.liveContext || null,
       isInsufficient: data.isInsufficient || false,
+      requiresContext: data.requiresContext || false,
+      missingContextFields: data.missingContextFields || [],
       suggestedFollowUps: data.suggestedFollowUps || [],
       modelUsed: data.modelUsed,
+      requestId: data.requestId,
     };
   } catch (err) {
     console.warn('[API] sendChatMessage failed, falling back to local reasoning:', err);
@@ -144,6 +150,77 @@ export async function getForecastingMetrics() {
     return await res.json();
   } catch (err) {
     console.warn('[API] getForecastingMetrics failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch operational grid KPIs and model evaluation from backend
+ */
+export async function getGridMetrics() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/metrics`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getGridMetrics failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch 24-hour historical demand sparkline points
+ */
+export async function getDemandHistory() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/demand/history`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    const data = await res.json();
+    return data.points || [];
+  } catch (err) {
+    console.warn('[API] getDemandHistory failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch detected anomalies with Z-scores and deviations
+ */
+export async function getAnomalies(limit = 50) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/anomalies?limit=${limit}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getAnomalies failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch recent meter alerts
+ */
+export async function getAlerts() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/alerts`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getAlerts failed:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch registered smart meters
+ */
+export async function getMeters() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/meters`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getMeters failed:', err);
     throw err;
   }
 }

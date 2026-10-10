@@ -20,14 +20,18 @@ load_dotenv()
 default_sqlite_path = os.path.join(os.path.dirname(__file__), "electricity_demand.db")
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{default_sqlite_path}")
 
+# Normalize postgres:// URLs (common in Heroku / cloud providers) to postgresql://
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
 # Ensure relative SQLite path resolves to backend directory across all working directories
-if DATABASE_URL in ("sqlite:///./electricity_demand.db", "sqlite:///electricity_demand.db") or DATABASE_URL.startswith("sqlite://"):
+if DATABASE_URL.startswith("sqlite"):
     if DATABASE_URL in ("sqlite:///./electricity_demand.db", "sqlite:///electricity_demand.db"):
         DATABASE_URL = f"sqlite:///{default_sqlite_path}"
     engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 else:
-    # Future enterprise hook for PostgreSQL / cloud databases
-    engine = create_engine(DATABASE_URL)
+    # Enterprise PostgreSQL / cloud database engine
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()

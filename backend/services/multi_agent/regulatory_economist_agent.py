@@ -48,7 +48,7 @@ class RegulatoryEconomistAgent(BaseEnergyAgent):
 
         is_tod_peak = 18 <= hour <= 22  # SERC Clause 7.1 peak window
 
-        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "7,420 MW"
+        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "6,862 MW"
         dev_val = 8.3
         try:
             dev_str = telemetry_context.get("deviation") or telemetry_context.get("deviationPercent") or "+8.3%"

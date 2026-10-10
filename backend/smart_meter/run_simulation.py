@@ -5,7 +5,7 @@ Backfill: python run_simulation.py --post http://localhost:3000/api/readings --d
 Offline: python run_simulation.py --faults   (no backend; prints detection stats)
 """
 import argparse, json, time, urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from simulator import Fleet
 from model import MeterModel
 
@@ -17,15 +17,26 @@ p.add_argument("--days", type=int, default=3, help="simulated days to emit (igno
 p.add_argument("--live", action="store_true", help="run forever, one simulated hour per --interval seconds")
 p.add_argument("--interval", type=float, default=2.0)
 p.add_argument("--faults", action="store_true", help="inject a spike (MH_003) and theft (MH_007) after warmup")
+p.add_argument("--household-meter", default="MTR-982314-X", help="Primary household meter ID for live UI dashboard")
+p.add_argument("--realtime", action="store_true", help="Align simulated clock with current UTC time")
 a = p.parse_args()
 
 
 def send(batch):
-    req = urllib.request.Request(a.post, json.dumps(batch).encode(), {"Content-Type": "application/json"})
-    urllib.request.urlopen(req, timeout=10).read()
+    try:
+        req = urllib.request.Request(a.post, json.dumps(batch).encode(), {"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception as e:
+        print(f"[Simulator Connection Warning]: {e}")
 
 
-fleet, model = Fleet(n_meters=a.meters), MeterModel()
+if a.household_meter:
+    meter_ids = [a.household_meter] + [f"MH_{i+1:03d}" for i in range(1, a.meters)]
+else:
+    meter_ids = None
+
+start_time = (datetime.utcnow() - timedelta(days=a.warmup_days)) if (a.realtime or a.live) else datetime(2019, 5, 1)
+fleet, model = Fleet(n_meters=a.meters, start=start_time, meter_ids=meter_ids), MeterModel()
 for _ in range(24 * a.warmup_days):
     for r in fleet.tick():
         model.update(r)
@@ -38,6 +49,8 @@ if a.faults:
 hits, total_fault = {}, {}
 step = 0
 while a.live or step < 24 * a.days:
+    if a.live and (a.realtime or True):
+        fleet.now = datetime.utcnow()
     batch = []
     for r in fleet.tick():
         res = model.update(r)

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
 import Svg, { Path, Line, Circle, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
@@ -8,9 +8,46 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
   const screenWidth = Dimensions.get('window').width;
   const chartWidth = screenWidth - 64; // accounting for padding inside card
 
-  const [selectedIndex, setSelectedIndex] = useState(data.length - 7); // Default to current peak/spike
+  const getNowIndex = (arr) => {
+    if (!arr || arr.length === 0) return 0;
+    const explicitIdx = arr.findIndex(d => d.isNow);
+    if (explicitIdx >= 0) return explicitIdx;
+    const curHour = new Date().getHours();
+    const curHourStr = `${String(curHour).padStart(2, '0')}:00`;
+    const hourMatch = arr.findIndex(d => (d.hour || d.time) === curHourStr);
+    if (hourMatch >= 0) return hourMatch;
+    let closestIdx = 0;
+    let minDiff = 24;
+    arr.forEach((d, i) => {
+      const hStr = d.hour || d.time;
+      if (hStr && typeof hStr === 'string' && hStr.includes(':')) {
+        const hVal = parseInt(hStr.split(':')[0], 10);
+        if (!isNaN(hVal)) {
+          const diff = Math.min(Math.abs(hVal - curHour), 24 - Math.abs(hVal - curHour));
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestIdx = i;
+          }
+        }
+      }
+    });
+    return closestIdx;
+  };
+
+  const [selectedIndex, setSelectedIndex] = useState(() => (data ? getNowIndex(data) : 0));
+
+  useEffect(() => {
+    if (data && data.length > 0) {
+      setSelectedIndex(getNowIndex(data));
+    }
+  }, [data]);
 
   if (!data || data.length === 0) return null;
+
+  const nowIndex = getNowIndex(data);
+  const activeIndex = selectedIndex >= 0 && selectedIndex < data.length ? selectedIndex : nowIndex;
+  const selectedPoint = data[activeIndex] || data[0];
+  const isSelectedNow = selectedPoint.isNow || activeIndex === nowIndex;
 
   // Min and Max calculation for scaling
   const allValues = data.flatMap(d => [d.actual, d.expected]);
@@ -45,15 +82,16 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
   const firstX = getX(0);
   actualAreaPath += ` L ${lastX} ${height - 20} L ${firstX} ${height - 20} Z`;
 
-  const selectedPoint = data[selectedIndex] || data[data.length - 1];
-
   return (
     <View style={styles.container}>
       {/* Sparkline Tooltip Header */}
       <View style={styles.tooltipHeader}>
         <View style={styles.timeTag}>
           <Text style={[styles.timeLabel, { color: theme.textSecondary }]}>Time: </Text>
-          <Text style={[styles.timeValue, { color: theme.textPrimary }]}>{selectedPoint.hour}</Text>
+          <Text style={[styles.timeValue, { color: isSelectedNow ? theme.primary : theme.textPrimary }]}>
+            {selectedPoint.hour || selectedPoint.time}
+            {isSelectedNow ? ' (Now)' : ''}
+          </Text>
         </View>
 
         <View style={styles.metricsCompare}>
@@ -65,7 +103,8 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
             </Text>
           </View>
           <View style={styles.inlineMetric}>
-            <View style={[styles.legendDot, { backgroundColor: theme.textMuted }]} />
+            <View style={[styles.legendDot, { backgroundColor: theme.textMuted }]}>
+            </View>
             <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Eco-Goal: </Text>
             <Text style={[styles.inlineValue, { color: theme.textSecondary }]}>
               {selectedPoint.expected.toLocaleString()} MW
@@ -124,11 +163,25 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
             strokeLinecap="round"
           />
 
+          {/* NOW Vertical Reference Marker line (when user is scrubbing another point) */}
+          {nowIndex >= 0 && nowIndex !== activeIndex && (
+            <Line
+              x1={getX(nowIndex)}
+              y1={10}
+              x2={getX(nowIndex)}
+              y2={height - 25}
+              stroke={theme.primary}
+              strokeWidth="1.2"
+              strokeDasharray="3 3"
+              opacity={0.6}
+            />
+          )}
+
           {/* Interactive marker line */}
           <Line
-            x1={getX(selectedIndex)}
+            x1={getX(activeIndex)}
             y1={10}
-            x2={getX(selectedIndex)}
+            x2={getX(activeIndex)}
             y2={height - 25}
             stroke={theme.accent}
             strokeWidth="1.5"
@@ -137,7 +190,8 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
 
           {/* Interactive and Anomaly Circles */}
           {data.map((d, i) => {
-            const isSelected = i === selectedIndex;
+            const isSelected = i === activeIndex;
+            const isNowPoint = i === nowIndex;
             const x = getX(i);
             const y = getY(d.actual);
 
@@ -151,6 +205,16 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
                     fill={theme.danger}
                     stroke={theme.cardBg}
                     strokeWidth="2"
+                  />
+                )}
+                {isNowPoint && !isSelected && (
+                  <Circle
+                    cx={x}
+                    cy={y}
+                    r={4}
+                    fill={theme.primary}
+                    stroke={theme.cardBg}
+                    strokeWidth="1.5"
                   />
                 )}
                 {isSelected && (
@@ -186,11 +250,39 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
 
       {/* Hour labels row */}
       <View style={styles.hourLabelsRow}>
-        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>00:00</Text>
-        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>08:00</Text>
-        <Text style={[styles.hourLabel, { color: theme.primary, fontWeight: '700' }]}>14:00 (Now)</Text>
-        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>20:00</Text>
-        <Text style={[styles.hourLabel, { color: theme.textMuted }]}>23:00</Text>
+        {(() => {
+          let indicesToShow = [];
+          if (data.length <= 5) {
+            indicesToShow = data.map((_, i) => i);
+          } else {
+            const first = 0;
+            const last = data.length - 1;
+            const midLeft = Math.floor(nowIndex / 2);
+            const midRight = nowIndex + Math.max(1, Math.floor((last - nowIndex) / 2));
+            const set = new Set([first, midLeft, nowIndex, Math.min(last - 1, midRight), last]);
+            indicesToShow = Array.from(set).sort((a, b) => a - b);
+          }
+
+          return indicesToShow.map(idx => {
+            const pt = data[idx];
+            if (!pt) return null;
+            const isNowPoint = idx === nowIndex;
+            const timeStr = pt.hour || pt.time || '';
+            return (
+              <Text
+                key={`lbl-${idx}`}
+                style={[
+                  styles.hourLabel,
+                  isNowPoint
+                    ? { color: theme.primary, fontWeight: '700' }
+                    : { color: theme.textMuted },
+                ]}
+              >
+                {isNowPoint ? `${timeStr} (Now)` : timeStr}
+              </Text>
+            );
+          });
+        })()}
       </View>
     </View>
   );

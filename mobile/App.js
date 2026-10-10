@@ -10,6 +10,7 @@ import AnomaliesScreen from './src/screens/AnomaliesScreen';
 import AssistantScreen from './src/screens/AssistantScreen';
 import AnomalyDetailModal from './src/components/AnomalyDetailModal';
 import { ANOMALIES_LIST } from './src/data/mockData';
+import { getAnomalies } from './src/services/api';
 
 function MainApp() {
   const { theme, isDark } = useTheme();
@@ -18,6 +19,15 @@ function MainApp() {
   const [assistantQuery, setAssistantQuery] = useState('');
   const [rootModalAnomaly, setRootModalAnomaly] = useState(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [liveAnomalies, setLiveAnomalies] = useState(ANOMALIES_LIST);
+
+  useEffect(() => {
+    getAnomalies(50).then(data => {
+      if (Array.isArray(data) && data.length > 0) {
+        setLiveAnomalies(data);
+      }
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -42,7 +52,7 @@ function MainApp() {
   };
 
   const handleOpenAnomalyDetail = anomalyId => {
-    const found = ANOMALIES_LIST.find(a => a.id === anomalyId);
+    const found = liveAnomalies.find(a => a.id === anomalyId) || ANOMALIES_LIST.find(a => a.id === anomalyId);
     if (found) {
       setRootModalAnomaly(found);
     } else {

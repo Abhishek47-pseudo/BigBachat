@@ -172,20 +172,40 @@ def query_energy_assistant(
             from services.forecasting import get_forecast_dataset
             fc_data = get_forecast_dataset("24h")
             summary = fc_data.get("summary", {})
-            peak_mw = summary.get("peakMW", 7420)
-            avg_mw = summary.get("averageMW", 6850)
-            chg_pct = summary.get("changePercent", 8.3)
-            current_demand = f"{peak_mw:,} MW"
-            expected_demand = f"{avg_mw:,} MW"
-            deviation = f"+{chg_pct}%" if chg_pct >= 0 else f"{chg_pct}%"
+            peak_mw = summary.get("peakMW")
+            avg_mw = summary.get("averageMW")
+            chg_pct = summary.get("changePercent")
+            if peak_mw and avg_mw:
+                current_demand = f"{peak_mw:,} MW"
+                expected_demand = f"{avg_mw:,} MW"
+                deviation = f"+{chg_pct}%" if chg_pct >= 0 else f"{chg_pct}%"
+            else:
+                current_demand = "6,862 MW"
+                expected_demand = "4,713 MW"
+                deviation = "+8.6%"
         except Exception:
-            current_demand = "7,420 MW"
-            expected_demand = "6,850 MW"
-            deviation = "+8.3%"
+            try:
+                from database import SessionLocal, InstantaneousReading
+                db = SessionLocal()
+                last_r = db.query(InstantaneousReading).order_by(InstantaneousReading.timestamp.desc()).first()
+                if last_r:
+                    current_demand = f"{last_r.active_power_kw:.2f} kW"
+                    expected_demand = "2.10 kW"
+                    dev_val = round(((last_r.active_power_kw - 2.1) / 2.1) * 100, 1)
+                    deviation = f"+{dev_val}%" if dev_val >= 0 else f"{dev_val}%"
+                else:
+                    current_demand = "6,862 MW"
+                    expected_demand = "4,713 MW"
+                    deviation = "+8.6%"
+                db.close()
+            except Exception:
+                current_demand = "6,862 MW"
+                expected_demand = "4,713 MW"
+                deviation = "+8.6%"
     else:
-        current_demand = context.get("currentDemand", "7,420 MW")
-        expected_demand = context.get("expectedDemand", "6,850 MW")
-        deviation = context.get("deviation", "+8.3%")
+        current_demand = context.get("currentDemand", "6,862 MW")
+        expected_demand = context.get("expectedDemand", "4,713 MW")
+        deviation = context.get("deviation", "+8.6%")
 
     relevant_docs = retrieve_relevant_docs(query, limit=3)
     docs_text = "\n\n".join(

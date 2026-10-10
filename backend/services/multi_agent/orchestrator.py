@@ -175,11 +175,11 @@ class EnergySupervisorOrchestrator:
         )
 
         directive_text = (
-            f"### 🤝 BigBachat Team Consensus (Savings & Eco Plan)\n\n"
+            f"### 🤝 BigBachat Advisory Panel (Evidence-Backed Synthesis)\n\n"
             f"The **BigBachat Advisory Panel** ({len(deliberations)} energy & finance specialists) "
-            f"has aligned on your query with a **{consensus_score:.1f}% Consensus Agreement**:\n\n"
+            f"has reviewed your inquiry across grid telemetry, statutory codes, and economic impacts:\n\n"
             f"{summary_points}\n\n"
-            f"#### 🌱 Pocket Savings & Planet Action Plan\n"
+            f"#### 🌱 Action Plan\n"
             + "\n".join([f"1. {a}" for a in action_plan])
             + f"\n\n**Official Energy Filings Consulted**: {', '.join(f'[{c}]' for c in all_citations)}"
         )

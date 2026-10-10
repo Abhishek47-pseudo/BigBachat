@@ -19,22 +19,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
+WORKDIR /app/backend
 
 # Copy dependency definition and install
-COPY backend/requirements.txt /app/backend/requirements.txt
+COPY requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r /app/backend/requirements.txt
 
-# Copy backend code, trained models, knowledge base documents, and processed data
-COPY backend/ /app/backend/
-COPY data/ /app/data/
-COPY knowledge_base/ /app/knowledge_base/
+# Copy backend application code
+COPY . /app/backend/
 
-# Set working directory to backend application
-WORKDIR /app/backend
-
-# Expose FastAPI service port
 EXPOSE 3000
 
 # Docker healthcheck querying /healthz endpoint

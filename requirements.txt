@@ -1,9 +1,28 @@
 # ==============================================================================
 # BigBachat Energy Intelligence Platform - Master Python Requirements
+# Python 3.12 Compatible
 # ==============================================================================
 
 # Core backend service & ML intelligence dependencies
--r backend/requirements.txt
+fastapi>=0.110.0
+uvicorn>=0.28.0
+pydantic>=2.6.0
+groq>=0.5.0
+python-dotenv>=1.0.1
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.9
+requests>=2.31.0
+numpy>=1.26.0
+pandas>=2.2.0
+scikit-learn>=1.4.0
+xgboost>=2.0.0
+joblib>=1.3.0
+sentence-transformers>=2.5.0
+faiss-cpu>=1.8.0
+pypdf>=4.0.0
+httpx>=0.27.0
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
 
 # EDA, Visualization & Research Notebook tooling
 matplotlib>=3.8.0

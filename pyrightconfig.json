@@ -1,0 +1,16 @@
+{
+  "include": [
+    "backend",
+    "train_anomaly_detector.py",
+    "train_demand_forecaster.py"
+  ],
+  "extraPaths": [
+    "backend",
+    ".",
+    "C:/Users/HP/AppData/Local/Programs/Python/Python312/Lib/site-packages",
+    "C:/Users/HP/AppData/Roaming/Python/Python312/site-packages"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12"
+}

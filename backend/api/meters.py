@@ -1,6 +1,6 @@
 import random
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional, List, Union
@@ -26,6 +26,10 @@ class ReadingIngestItem(BaseModel):
     forecast: Optional[float] = None
     anomaly: Optional[bool] = False
     reason: Optional[str] = None
+    voltage_v: Optional[float] = None
+    frequency_hz: Optional[float] = None
+    power_factor: Optional[float] = None
+    current_a: Optional[float] = None
 
 
 class MeterDiagnosticBody(BaseModel):
@@ -151,15 +155,128 @@ def ingest_readings(
     payload: Union[ReadingIngestItem, List[ReadingIngestItem]],
     db: Session = Depends(get_db),
 ):
-    """Ingest simulated or telemetry readings into the database."""
+    """
+    Ingest smart meter interval readings into the database with real-time
+    Z-score anomaly detection, telemetry calculation, and state updates.
+    """
     batch = payload if isinstance(payload, list) else [payload]
-    for r in batch:
-        ts = datetime.fromisoformat(r.timestamp)
-        is_down = r.kwh is None
+    results = []
 
-        # Upsert meter
+    for r in batch:
+        try:
+            ts = datetime.fromisoformat(r.timestamp.replace("Z", "+00:00"))
+        except Exception:
+            ts = datetime.utcnow()
+
+        is_down = r.kwh is None
+        detected_anomaly = False
+        anomaly_reason = r.reason
+        calculated_z_score = 0.0
+
+        if not is_down and r.kwh is not None:
+            kwh = float(r.kwh)
+
+            # 1. Real-time Z-score calculation based on recent meter history
+            recent_intervals = (
+                db.query(IntervalData)
+                .filter(IntervalData.meter_id == r.meter_id)
+                .order_by(IntervalData.timestamp.desc())
+                .limit(24)
+                .all()
+            )
+            hist_vals = [i.consumption_kwh for i in recent_intervals if i.consumption_kwh is not None]
+
+            if len(hist_vals) >= 3:
+                rolling_mean = float(sum(hist_vals) / len(hist_vals))
+                variance = sum((x - rolling_mean) ** 2 for x in hist_vals) / max(1, len(hist_vals) - 1)
+                rolling_std = max(0.12, math.sqrt(variance))
+                calculated_z_score = (kwh - rolling_mean) / rolling_std
+            else:
+                rolling_mean = float(r.forecast) if r.forecast is not None else 2.5
+                rolling_std = 0.5
+                calculated_z_score = (kwh - rolling_mean) / rolling_std
+
+            # Statistical anomaly threshold: |Z| >= 2.8 or explicitly flagged
+            is_stat_anomaly = abs(calculated_z_score) >= 2.8
+            detected_anomaly = bool(r.anomaly or is_stat_anomaly)
+
+            if detected_anomaly and not anomaly_reason:
+                if calculated_z_score >= 3.5:
+                    pct_spike = round(((kwh - rolling_mean) / max(0.1, rolling_mean)) * 100.0, 1)
+                    anomaly_reason = f"High Surge Spike (+{pct_spike}%, Z={calculated_z_score:.2f})"
+                elif calculated_z_score <= -3.0:
+                    anomaly_reason = f"Sudden Consumption Drop (Z={calculated_z_score:.2f})"
+                else:
+                    anomaly_reason = f"Statistical Anomaly (Z={calculated_z_score:.2f})"
+
+            # 2. Electrical physics & power flow telemetry
+            pf = float(r.power_factor) if r.power_factor is not None else 0.95
+            pf = max(0.5, min(1.0, pf))
+
+            # Voltage drop equation: V = V_nominal - (I * R_feeder)
+            if r.voltage_v is not None:
+                voltage = float(r.voltage_v)
+            else:
+                nominal_v = 230.0
+                est_current = (kwh * 1000.0) / (nominal_v * pf)
+                feeder_r = 0.35  # Ohm
+                voltage = round(max(198.0, min(242.0, nominal_v - est_current * feeder_r * 0.3)), 2)
+
+            if r.current_a is not None:
+                current = float(r.current_a)
+            else:
+                current = round((kwh * 1000.0) / (max(100.0, voltage) * pf), 2)
+
+            if r.frequency_hz is not None:
+                freq = float(r.frequency_hz)
+            else:
+                # Governor frequency droop: delta_f = - R_droop * delta_P
+                delta_p = kwh - rolling_mean
+                freq = round(max(49.88, min(50.12, 50.0 - (delta_p * 0.015))), 3)
+
+            # Cumulative energy integration
+            last_cumulative = (
+                db.query(CumulativeReading)
+                .filter(CumulativeReading.meter_id == r.meter_id)
+                .order_by(CumulativeReading.timestamp.desc())
+                .first()
+            )
+            prev_total = last_cumulative.total_active_energy_kwh if last_cumulative else 0.0
+            prev_reactive = last_cumulative.total_reactive_energy_kvarh if last_cumulative else 0.0
+            reactive_kvar = kwh * math.tan(math.acos(pf))
+
+            db.add(
+                IntervalData(
+                    meter_id=r.meter_id,
+                    timestamp=ts,
+                    consumption_kwh=kwh,
+                    peak_demand_kw=round(kwh * 1.15, 2),
+                    forecast_kwh=r.forecast if r.forecast is not None else round(rolling_mean, 2),
+                )
+            )
+            db.add(
+                InstantaneousReading(
+                    meter_id=r.meter_id,
+                    timestamp=ts,
+                    active_power_kw=round(kwh, 3),
+                    reactive_power_kvar=round(reactive_kvar, 3),
+                    voltage_v=voltage,
+                    current_a=current,
+                    frequency_hz=freq,
+                )
+            )
+            db.add(
+                CumulativeReading(
+                    meter_id=r.meter_id,
+                    timestamp=ts,
+                    total_active_energy_kwh=round(prev_total + kwh, 3),
+                    total_reactive_energy_kvarh=round(prev_reactive + reactive_kvar * 0.25, 3),
+                )
+            )
+
+        # 3. Meter status upsert
         meter = db.query(Meter).filter(Meter.id == r.meter_id).first()
-        status = "OFFLINE" if is_down else ("WARNING" if r.anomaly else "ONLINE")
+        status = "OFFLINE" if is_down else ("WARNING" if detected_anomaly else "ONLINE")
         if not meter:
             meter = Meter(id=r.meter_id, status=status, last_updated=ts)
             db.add(meter)
@@ -167,65 +284,28 @@ def ingest_readings(
             meter.status = status
             meter.last_updated = ts
 
-        if not is_down and r.kwh is not None:
-            kwh = r.kwh
-            last_cumulative = (
-                db.query(CumulativeReading)
-                .filter(CumulativeReading.meter_id == r.meter_id)
-                .order_by(CumulativeReading.timestamp.desc())
-                .first()
-            )
-            voltage = 230.0 + (random.random() - 0.5) * 6.0
-            pf = 0.95
-
-            db.add(
-                IntervalData(
-                    meter_id=r.meter_id,
-                    timestamp=ts,
-                    consumption_kwh=kwh,
-                    peak_demand_kw=kwh * 1.15,
-                    forecast_kwh=r.forecast,
-                )
-            )
-            db.add(
-                InstantaneousReading(
-                    meter_id=r.meter_id,
-                    timestamp=ts,
-                    active_power_kw=kwh,
-                    reactive_power_kvar=kwh * math.tan(math.acos(pf)),
-                    voltage_v=voltage,
-                    current_a=(kwh * 1000) / (voltage * pf),
-                    frequency_hz=50.0 + (random.random() - 0.5) * 0.1,
-                )
-            )
-            prev_total = (
-                last_cumulative.total_active_energy_kwh if last_cumulative else 0.0
-            )
-            prev_reactive = (
-                last_cumulative.total_reactive_energy_kvarh if last_cumulative else 0.0
-            )
-            db.add(
-                CumulativeReading(
-                    meter_id=r.meter_id,
-                    timestamp=ts,
-                    total_active_energy_kwh=prev_total + kwh,
-                    total_reactive_energy_kvarh=prev_reactive + kwh * 0.33,
-                )
-            )
-
-        if r.anomaly:
+        # 4. Persist alert if anomaly detected
+        if detected_anomaly:
             db.add(
                 Alert(
                     meter_id=r.meter_id,
                     timestamp=ts,
-                    type=r.reason or "anomaly",
+                    type=anomaly_reason or "Statistical Z-Score Anomaly",
                     kwh=r.kwh,
                     forecast=r.forecast,
                 )
             )
 
+        results.append({
+            "meter_id": r.meter_id,
+            "status": status,
+            "anomaly": detected_anomaly,
+            "z_score": round(calculated_z_score, 2),
+            "reason": anomaly_reason,
+        })
+
     db.commit()
-    return {"ingested": len(batch)}
+    return {"ingested": len(batch), "results": results}
 
 
 @router.get("/alerts")
@@ -239,7 +319,11 @@ def get_alerts(meter_id: Optional[str] = Query(None), db: Session = Depends(get_
         {
             "id": a.id,
             "meter_id": a.meter_id,
-            "timestamp": a.timestamp.isoformat(),
+            "timestamp": (
+                a.timestamp.replace(tzinfo=timezone.utc).isoformat()
+                if a.timestamp.tzinfo is None
+                else a.timestamp.isoformat()
+            ),
             "type": a.type,
             "kwh": a.kwh,
             "forecast": a.forecast,

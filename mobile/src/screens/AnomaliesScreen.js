@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,19 +14,41 @@ import FilterChips from '../components/FilterChips';
 import AnomalyCard from '../components/AnomalyCard';
 import AnomalyDetailModal from '../components/AnomalyDetailModal';
 import { ANOMALIES_LIST } from '../data/mockData';
+import { getAnomalies } from '../services/api';
 
 export default function AnomaliesScreen({ onExplainAnomaly }) {
   const { theme } = useTheme();
   const [anomalies, setAnomalies] = useState(ANOMALIES_LIST);
-  const [dateRange, setDateRange] = useState('today');
+  const [dateRange, setDateRange] = useState('all');
   const [severityFilter, setSeverityFilter] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
   const [selectedAnomaly, setSelectedAnomaly] = useState(null);
 
+  const fetchLiveAnomalies = async () => {
+    try {
+      const data = await getAnomalies(50);
+      if (Array.isArray(data) && data.length > 0) {
+        setAnomalies(data);
+      }
+    } catch (err) {
+      console.warn('[AnomaliesScreen] Using offline anomaly cache:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchLiveAnomalies();
+  }, []);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchLiveAnomalies();
+    setRefreshing(false);
+  };
+
   const dateOptions = [
-    { label: 'Today (20 Sep)', value: 'today' },
-    { label: 'Last 7 Days', value: '7d' },
-    { label: 'Last 30 Days', value: '30d' },
+    { label: 'All Spikes', value: 'all' },
+    { label: 'Latest / Today', value: 'today' },
+    { label: 'High Priority', value: 'high' },
   ];
 
   const severityOptions = [
@@ -35,11 +57,6 @@ export default function AnomaliesScreen({ onExplainAnomaly }) {
     { label: 'Medium', value: 'Medium', colorDot: theme.warning, count: anomalies.filter(a => a.severity === 'Medium').length },
     { label: 'Minor', value: 'Low', colorDot: theme.success, count: anomalies.filter(a => a.severity === 'Low').length },
   ];
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 800);
-  };
 
   const handleToggleReviewed = id => {
     setAnomalies(prev =>
@@ -52,8 +69,13 @@ export default function AnomaliesScreen({ onExplainAnomaly }) {
 
   // Filter items
   const filteredList = anomalies.filter(item => {
-    // Date filter
-    if (dateRange === 'today' && item.date !== '20 Sep') return false;
+    if (dateRange === 'today') {
+      const latestDate = anomalies[0]?.date;
+      const todayStr = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' });
+      if (item.date !== latestDate && item.date !== todayStr) return false;
+    } else if (dateRange === 'high') {
+      if (item.severity !== 'High') return false;
+    }
     // Severity filter
     if (severityFilter !== 'all' && item.severity !== severityFilter) return false;
     return true;

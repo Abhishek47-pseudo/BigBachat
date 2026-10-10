@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import Header from '../components/Header';
 import SegmentedControl from '../components/SegmentedControl';
 import ForecastChart from '../components/ForecastChart';
 import { FORECAST_DATA, MODEL_INFO } from '../data/mockData';
-import { getForecastInsightsAI } from '../services/api';
+import { getForecastInsightsAI, getDemandForecast, getForecastingMetrics } from '../services/api';
 
 export default function ForecastScreen() {
   const { theme } = useTheme();
@@ -21,6 +21,9 @@ export default function ForecastScreen() {
   const [modelInfoExpanded, setModelInfoExpanded] = useState(false);
   const [aiInsights, setAiInsights] = useState(null);
   const [loadingInsights, setLoadingInsights] = useState(false);
+  const [forecastDataset, setForecastDataset] = useState(FORECAST_DATA['24h']);
+  const [modelMetrics, setModelMetrics] = useState(null);
+  const [loadingForecast, setLoadingForecast] = useState(false);
 
   const rangeOptions = [
     { label: '24 Hours', value: '24h' },
@@ -28,8 +31,36 @@ export default function ForecastScreen() {
     { label: '7 Days', value: '7d' },
   ];
 
-  const currentDataset = FORECAST_DATA[range] || FORECAST_DATA['24h'];
-  const { summary, points } = currentDataset;
+  useEffect(() => {
+    let isMounted = true;
+    async function loadForecast() {
+      setLoadingForecast(true);
+      try {
+        const [fcData, metricsData] = await Promise.allSettled([
+          getDemandForecast(range),
+          getForecastingMetrics(),
+        ]);
+        if (isMounted && fcData.status === 'fulfilled' && fcData.value?.summary) {
+          setForecastDataset(fcData.value);
+        } else if (isMounted) {
+          setForecastDataset(FORECAST_DATA[range] || FORECAST_DATA['24h']);
+        }
+        if (isMounted && metricsData.status === 'fulfilled' && metricsData.value) {
+          setModelMetrics(metricsData.value);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setForecastDataset(FORECAST_DATA[range] || FORECAST_DATA['24h']);
+        }
+      } finally {
+        if (isMounted) setLoadingForecast(false);
+      }
+    }
+    loadForecast();
+    return () => { isMounted = false; };
+  }, [range]);
+
+  const { summary, points } = forecastDataset || FORECAST_DATA['24h'];
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bg }]}>

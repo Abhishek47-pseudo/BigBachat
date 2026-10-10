@@ -25,13 +25,17 @@ class Fleet:
     start: datetime = datetime(2019, 5, 1)
     seed: int = 42
     outage_prob: float = 0.002    # chance per meter-hour of starting an outage
+    meter_ids: list[str] | None = None
     meters: list = field(init=False)
     now: datetime = field(init=False)
 
     def __post_init__(self):
         self.rng = np.random.default_rng(self.seed)
         self.now = self.start
-        self.meters = [Meter(f"MH_{i+1:03d}", float(self.rng.lognormal(0, .25))) for i in range(self.n_meters)]
+        if self.meter_ids:
+            self.meters = [Meter(mid, float(self.rng.lognormal(0, .25))) for mid in self.meter_ids]
+        else:
+            self.meters = [Meter(f"MH_{i+1:03d}", float(self.rng.lognormal(0, .25))) for i in range(self.n_meters)]
         self._shock_day, self._shock = None, 1.0
 
     def inject_fault(self, meter_id, fault):

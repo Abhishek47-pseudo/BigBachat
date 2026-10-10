@@ -440,7 +440,31 @@ Phase 14 → Multi-Agent Architecture & Grid Orchestration
 
 ---
 
-## 🏃 13-Sprint Execution Plan
+### Phase 17 — Intelligence Assistant Stabilization & Integrity (Roadmap Implementation)
+**Goal**: Turn BigBachat into a reliable electricity intelligence assistant with correct intent routing, verified demand data, evidence-backed tariff guidance, deterministic calculations, and testable responses.
+
+- [x] **Intent Classification & Routing ([backend/routing/classifier.py](file:///d:/PBL%20VII/backend/routing/classifier.py) & [backend/routing/dispatcher.py](file:///d:/PBL%20VII/backend/routing/dispatcher.py))**:
+  - [x] Explicit intent classification: `GREETING_IDENTITY`, `LIVE_DEMAND`, `DEMAND_EXPLANATION`, `TARIFF_ADVICE`, `FORECASTING`, `METER_SAFETY`, `OUT_OF_SCOPE`.
+  - [x] "What is your name?" & greetings routed directly without invoking energy tools or telemetry.
+- [x] **Deterministic Energy Telemetry ([backend/services/telemetry.py](file:///d:/PBL%20VII/backend/services/telemetry.py))**:
+  - [x] Observed, forecast, and simulated data typing with explicit freshness checking ([backend/validation/freshness.py](file:///d:/PBL%20VII/backend/validation/freshness.py)).
+  - [x] Deterministic calculation of deltas and percentage changes (e.g., 7,420 MW vs 6,850 MW = +570 MW, +8.32%).
+  - [x] Explicit handling of null/unavailable telemetry without fabricating metrics.
+- [x] **Evidence-Backed Tariff Verification ([backend/services/tariff_service.py](file:///d:/PBL%20VII/backend/services/tariff_service.py) & [backend/services/bill_calculator.py](file:///d:/PBL%20VII/backend/services/bill_calculator.py))**:
+  - [x] Official Clause 7.1 Time-of-Day verification (+25% surcharge for HT Commercial vs flat telescopic domestic residential slabs).
+  - [x] Requests missing context (State / DISCOM / category) for low bills (e.g., ₹150) instead of inventing savings.
+  - [x] Deterministic MSEDCL LT-I telescopic slab and duty calculator.
+- [x] **Observability, Tracing & Response Contracts ([backend/observability/tracing.py](file:///d:/PBL%20VII/backend/observability/tracing.py) & [backend/schemas/](file:///d:/PBL%20VII/backend/schemas/))**:
+  - [x] Shared request ID tracing across lifecycle with sensitive credential redaction.
+  - [x] Disallowed unvalidated consensus scores (e.g. removed fake "89.3% agreement" claims).
+- [x] **Full Regression Test Suite ([backend/tests/test_roadmap_regression.py](file:///d:/PBL%20VII/backend/tests/test_roadmap_regression.py))**:
+  - [x] 12/12 P0 and P1 regression scenarios passing cleanly.
+- [x] **Modern Chatbot UI Redesign ([mobile/src/screens/AssistantScreen.js](file:///d:/PBL%20VII/mobile/src/screens/AssistantScreen.js))**:
+  - [x] Complete visual overhaul: clean markdown hierarchy, sleek pill chips, compact live telemetry card, grounded citation trays, zero clutter.
+
+---
+
+## 🏃 14-Sprint Execution Plan
 
 - [x] **Sprint 1: Foundation** — Architecture definition, CEEW dataset acquisition, EDA report, missing data inspection.
 - [x] **Sprint 2: Data Pipeline** — `preprocessing.py`, `features.py`, lag & rolling feature generation, `processed_data.csv`.
@@ -455,3 +479,4 @@ Phase 14 → Multi-Agent Architecture & Grid Orchestration
 - [x] **Sprint 11: Multi-Agent Operations** — Autonomous specialist agents, intent routing, collaborative consensus, and mobile UI integration.
 - [x] **Sprint 12: Bachat Engine (Module 1)** — Bill Predictor, SERC Tariff Slab Tracker, ToD Surcharge Calculator, and Budget Ceiling Alerts.
 - [x] **Sprint 13: Eco-Gamification & Carbon Offset (Module 6)** — CO2 avoided metrics, CEA 0.82 factor, tree equivalents, badges, streaks, and neighborhood Eco-Rank.
+- [x] **Sprint 14: Assistant Stabilization & Integrity** — [BigBachat_Implementation_Roadmap.md](file:///d:/PBL%20VII/BigBachat_Implementation_Roadmap.md) implementation (intent routing, deterministic math, tariff verification, observability, full regression suite, and modern chat UI).

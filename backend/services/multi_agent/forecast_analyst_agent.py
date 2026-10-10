@@ -34,7 +34,7 @@ class ForecastAnalystAgent(BaseEnergyAgent):
         telemetry_context: Dict[str, Any],
         retrieved_docs: List[Dict[str, Any]],
     ) -> AgentDeliberation:
-        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "7,420 MW"
+        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "6,862 MW"
         expected = telemetry_context.get("expectedDemand") or "6,850 MW"
         z_raw = telemetry_context.get("zScore")
         z_score = float(z_raw) if z_raw is not None else 3.2

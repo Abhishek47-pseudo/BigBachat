@@ -33,7 +33,7 @@ class GridDispatcherAgent(BaseEnergyAgent):
         telemetry_context: Dict[str, Any],
         retrieved_docs: List[Dict[str, Any]],
     ) -> AgentDeliberation:
-        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "7,420 MW"
+        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "6,862 MW"
         expected = telemetry_context.get("expectedDemand") or "6,850 MW"
         dev_str = telemetry_context.get("deviation") or telemetry_context.get("deviationPercent") or "+8.3%"
 

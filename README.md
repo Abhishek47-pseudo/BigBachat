@@ -30,8 +30,11 @@ A full-stack, AI-powered electricity demand monitoring and forecasting platform 
 Copy `.env.example` to `.env` or populate your `backend/.env`:
 ```env
 PORT=3000
+# Zero-config SQLite (default) or PostgreSQL
 DATABASE_URL="sqlite:///./electricity_demand.db"
+# DATABASE_URL="postgresql://user:password@localhost:5432/electricity_demand"
 GROQ_API_KEY=gsk_your_groq_key_here
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 ### 2. Multi-Container Docker Deployment (Recommended)

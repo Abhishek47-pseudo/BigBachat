@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,19 +16,85 @@ import SparklineChart from '../components/SparklineChart';
 import BillEstimatorCard from '../components/BillEstimatorCard';
 import EcoGamificationCard from '../components/EcoGamificationCard';
 import { OverviewSkeleton } from '../components/SkeletonLoader';
-import { KPI_DATA, SPARKLINE_24H, RECENT_ALERTS } from '../data/mockData';
+import { KPI_DATA, SPARKLINE_24H, RECENT_ALERTS, getSparkline24H } from '../data/mockData';
+import { getGridMetrics, getDemandHistory, getAlerts } from '../services/api';
 
 export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, onAskAssistant }) {
   const { theme, isLoadingSkeleton } = useTheme();
+  const [kpiData, setKpiData] = useState(KPI_DATA);
+  const [sparklineData, setSparklineData] = useState(() => (typeof getSparkline24H === 'function' ? getSparkline24H() : SPARKLINE_24H));
+  const [alertsData, setAlertsData] = useState(RECENT_ALERTS);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState('Updated 2 min ago');
+  const [lastUpdated, setLastUpdated] = useState(() => `Updated at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
 
-  const onRefresh = () => {
+  const fetchLiveData = async () => {
+    try {
+      const [metricsRes, historyRes, alertsRes] = await Promise.allSettled([
+        getGridMetrics(),
+        getDemandHistory(),
+        getAlerts(),
+      ]);
+
+      if (metricsRes.status === 'fulfilled' && metricsRes.value) {
+        const m = metricsRes.value;
+        setKpiData({
+          currentDemand: m.currentDemand ?? KPI_DATA.currentDemand,
+          expectedDemand: m.expectedDemand ?? KPI_DATA.expectedDemand,
+          deviationPercent: m.deviationPercent ?? KPI_DATA.deviationPercent,
+          peakDemandToday: m.peakDemandToday ?? KPI_DATA.peakDemandToday,
+          peakDemandTime: m.peakDemandTime ?? KPI_DATA.peakDemandTime,
+          anomaliesToday: m.anomaliesToday ?? KPI_DATA.anomaliesToday,
+          status: 'live',
+        });
+      }
+
+      if (historyRes.status === 'fulfilled' && Array.isArray(historyRes.value) && historyRes.value.length > 0) {
+        setSparklineData(historyRes.value);
+      } else if (typeof getSparkline24H === 'function') {
+        setSparklineData(getSparkline24H());
+      }
+
+      if (alertsRes.status === 'fulfilled' && Array.isArray(alertsRes.value) && alertsRes.value.length > 0) {
+        const parseTimestamp = (ts) => {
+          if (!ts) return new Date();
+          const str = String(ts);
+          if (!str.endsWith('Z') && !str.includes('+') && str.includes('T')) {
+            return new Date(str + 'Z');
+          }
+          return new Date(str);
+        };
+
+        const mappedAlerts = alertsRes.value.slice(0, 5).map((a, idx) => {
+          const dt = parseTimestamp(a.timestamp);
+          return {
+            id: `alt-${a.id || idx}`,
+            time: dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            date: dt.toLocaleDateString([], { day: 'numeric', month: 'short' }),
+            description: `⚠️ ${a.type || 'Power Spike'} (Meter ${a.meter_id || 'MTR-001'})`,
+            severity: (a.kwh && a.forecast && a.kwh > a.forecast * 1.5) ? 'High' : 'Medium',
+            anomalyId: `anom-${idx + 1}`,
+          };
+        });
+        setAlertsData(mappedAlerts);
+      }
+
+      const formattedNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setLastUpdated(`Updated at ${formattedNow}`);
+    } catch (err) {
+      console.warn('[OverviewScreen] Failed to fetch live data from backend:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchLiveData();
+    const interval = setInterval(fetchLiveData, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-      setLastUpdated('Updated just now');
-    }, 900);
+    await fetchLiveData();
+    setRefreshing(false);
   };
 
   return (
@@ -72,10 +138,10 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               {/* 1. Current Demand */}
               <MetricCard
                 title="Power Used Now"
-                value={KPI_DATA.currentDemand}
+                value={kpiData.currentDemand}
                 unit="MW"
-                deviation={`▲ +${KPI_DATA.deviationPercent}% vs normal`}
-                deviationType="warning"
+                deviation={`▲ ${kpiData.deviationPercent >= 0 ? '+' : ''}${kpiData.deviationPercent}% vs normal`}
+                deviationType={kpiData.deviationPercent > 5 ? 'warning' : 'neutral'}
                 subText="Current electricity flow"
                 style={{ flex: 1 }}
               />
@@ -83,7 +149,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               {/* 2. Expected Demand */}
               <MetricCard
                 title="Normal Eco-Target"
-                value={KPI_DATA.expectedDemand}
+                value={kpiData.expectedDemand}
                 unit="MW"
                 subText="Ideal green baseline"
                 subIcon="leaf-outline"
@@ -95,9 +161,9 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               {/* 3. Peak Demand Today */}
               <MetricCard
                 title="Peak Rush Today"
-                value={KPI_DATA.peakDemandToday}
+                value={kpiData.peakDemandToday}
                 unit="MW"
-                subText={`Highest draw at ${KPI_DATA.peakDemandTime}`}
+                subText={`Highest draw at ${kpiData.peakDemandTime}`}
                 subIcon="time-outline"
                 subColor={theme.accent}
                 style={{ flex: 1 }}
@@ -106,9 +172,9 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               {/* 4. Anomalies Today */}
               <MetricCard
                 title="Unusual Spikes"
-                value={KPI_DATA.anomaliesToday}
+                value={kpiData.anomaliesToday}
                 unit=""
-                subText="2 Costly surges detected"
+                subText={`${kpiData.anomaliesToday} Costly surges detected`}
                 subIcon="alert-circle"
                 subColor={theme.danger}
                 style={{ flex: 1 }}
@@ -156,7 +222,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               </TouchableOpacity>
             </View>
 
-            <SparklineChart data={SPARKLINE_24H} height={140} />
+            <SparklineChart data={sparklineData} height={140} />
           </View>
 
           {/* Section: Recent Alerts */}
@@ -165,12 +231,12 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               ENERGY &amp; BILL SAVINGS ALERTS
             </Text>
             <TouchableOpacity onPress={() => onNavigateToTab('anomalies')}>
-              <Text style={[styles.viewAllText, { color: theme.accent }]}>View all (4)</Text>
+              <Text style={[styles.viewAllText, { color: theme.accent }]}>{`View all (${alertsData.length})`}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.alertsContainer}>
-            {RECENT_ALERTS.map(alert => {
+            {alertsData.map(alert => {
               const isHigh = alert.severity === 'High';
               return (
                 <TouchableOpacity

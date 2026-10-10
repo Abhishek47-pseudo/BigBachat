@@ -18,24 +18,33 @@ class ForecastInsightsRequest(BaseModel):
 
 @router.get("/demand/history")
 def get_demand_history():
-    """Retrieve 24-hour historical actual vs expected demand series."""
-    sparkline = [
-        {"hour": "00:00", "actual": 5200, "expected": 5150},
-        {"hour": "02:00", "actual": 4950, "expected": 4900},
-        {"hour": "04:00", "actual": 4800, "expected": 4820},
-        {"hour": "06:00", "actual": 5400, "expected": 5350},
-        {"hour": "08:00", "actual": 6300, "expected": 6200},
-        {"hour": "10:00", "actual": 6720, "expected": 6580},
-        {"hour": "12:00", "actual": 6980, "expected": 6750},
-        {"hour": "14:00", "actual": 7420, "expected": 6850, "isAnomaly": True},
-        {"hour": "16:00", "actual": 7650, "expected": 7100},
-        {"hour": "18:00", "actual": 8020, "expected": 7480},
-        {"hour": "19:00", "actual": 8110, "expected": 7550, "isAnomaly": True},
-        {"hour": "20:00", "actual": 7890, "expected": 7400},
-        {"hour": "22:00", "actual": 6850, "expected": 6700},
-        {"hour": "23:00", "actual": 6100, "expected": 6050},
-    ]
-    return {"points": sparkline}
+    """Retrieve 24-hour historical actual vs expected demand series dynamically."""
+    try:
+        fc_data = get_forecast_dataset("24h")
+        points = fc_data.get("points", [])
+        history_pts = [p for p in points if p.get("isHistory")]
+        future_pts = [p for p in points if not p.get("isHistory")]
+        if not history_pts:
+            combined_pts = points[:12]
+        else:
+            combined_pts = history_pts + future_pts[:6]
+
+        formatted = []
+        for p in combined_pts:
+            actual_val = p.get("actual", p.get("forecast", 6500))
+            expected_val = p.get("expected", p.get("lower", actual_val))
+            is_anomaly = abs(actual_val - expected_val) > (0.06 * max(1.0, expected_val))
+            formatted.append({
+                "hour": p.get("time", "12:00"),
+                "actual": actual_val,
+                "expected": expected_val,
+                "isAnomaly": is_anomaly,
+                "isNow": bool(p.get("isNow", False)),
+            })
+        return {"points": formatted}
+    except Exception as e:
+        print(f"[Demand History Error]: {e}")
+        return {"points": []}
 
 
 @router.get("/demand/forecast")

@@ -1,3 +1,16 @@
+// Helper to get time relative to now for realistic mock previews
+const _mockNow = new Date();
+const _curHr = _mockNow.getHours();
+const _fmtHr = (h) => `${String((h + 24) % 24).padStart(2, '0')}:00`;
+const _fmtAlertTime = (minsAgo) => {
+  const d = new Date(_mockNow.getTime() - minsAgo * 60000);
+  return `${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} Today`;
+};
+const _fmtDateOffset = (days) => {
+  const d = new Date(_mockNow.getTime() + days * 86400000);
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+};
+
 // Mock data for BigBachat Energy Intelligence
 export const KPI_DATA = {
   currentDemand: 7420, // MW
@@ -6,50 +19,67 @@ export const KPI_DATA = {
   peakDemandToday: 8110, // MW
   peakDemandTime: '19:00',
   anomaliesToday: 2,
-  lastUpdated: 'Updated 2 min ago',
+  lastUpdated: `Updated at ${_mockNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
   status: 'live', // 'live' | 'stale' | 'offline'
 };
 
 // 24-hour actual vs expected demand series for Overview sparkline
 export const SPARKLINE_24H = [
-  { hour: '00:00', actual: 5200, expected: 5150 },
-  { hour: '02:00', actual: 4950, expected: 4900 },
-  { hour: '04:00', actual: 4800, expected: 4820 },
-  { hour: '06:00', actual: 5400, expected: 5350 },
-  { hour: '08:00', actual: 6300, expected: 6200 },
-  { hour: '10:00', actual: 6720, expected: 6580 },
-  { hour: '12:00', actual: 6980, expected: 6750 },
-  { hour: '14:00', actual: 7420, expected: 6850, isAnomaly: true }, // Current spike
-  { hour: '16:00', actual: 7650, expected: 7100 },
-  { hour: '18:00', actual: 8020, expected: 7480 },
-  { hour: '19:00', actual: 8110, expected: 7550, isAnomaly: true }, // Peak
-  { hour: '20:00', actual: 7890, expected: 7400 },
-  { hour: '22:00', actual: 6850, expected: 6700 },
-  { hour: '23:00', actual: 6100, expected: 6050 },
+  { hour: _fmtHr(_curHr - 12), actual: 5200, expected: 5150 },
+  { hour: _fmtHr(_curHr - 10), actual: 4950, expected: 4900 },
+  { hour: _fmtHr(_curHr - 8), actual: 4800, expected: 4820 },
+  { hour: _fmtHr(_curHr - 6), actual: 5400, expected: 5350 },
+  { hour: _fmtHr(_curHr - 4), actual: 6300, expected: 6200 },
+  { hour: _fmtHr(_curHr - 2), actual: 6720, expected: 6580 },
+  { hour: _fmtHr(_curHr), actual: 7420, expected: 6850, isAnomaly: true, isNow: true },
+  { hour: _fmtHr(_curHr + 2), actual: 7650, expected: 7100 },
+  { hour: _fmtHr(_curHr + 4), actual: 8020, expected: 7480 },
+  { hour: _fmtHr(_curHr + 6), actual: 8110, expected: 7550, isAnomaly: true },
+  { hour: _fmtHr(_curHr + 8), actual: 7890, expected: 7400 },
+  { hour: _fmtHr(_curHr + 10), actual: 6850, expected: 6700 },
 ];
+
+export function getSparkline24H() {
+  const now = new Date();
+  const curH = now.getHours();
+  return [
+    { hour: _fmtHr(curH - 12), actual: 5200, expected: 5150 },
+    { hour: _fmtHr(curH - 10), actual: 4950, expected: 4900 },
+    { hour: _fmtHr(curH - 8), actual: 4800, expected: 4820 },
+    { hour: _fmtHr(curH - 6), actual: 5400, expected: 5350 },
+    { hour: _fmtHr(curH - 4), actual: 6300, expected: 6200 },
+    { hour: _fmtHr(curH - 2), actual: 6720, expected: 6580 },
+    { hour: _fmtHr(curH), actual: 7420, expected: 6850, isAnomaly: true, isNow: true },
+    { hour: _fmtHr(curH + 2), actual: 7650, expected: 7100 },
+    { hour: _fmtHr(curH + 4), actual: 8020, expected: 7480 },
+    { hour: _fmtHr(curH + 6), actual: 8110, expected: 7550, isAnomaly: true },
+    { hour: _fmtHr(curH + 8), actual: 7890, expected: 7400 },
+    { hour: _fmtHr(curH + 10), actual: 6850, expected: 6700 },
+  ];
+}
 
 // Recent alerts for Overview screen (everyday language promoting economics & sustainability)
 export const RECENT_ALERTS = [
   {
     id: 'alt-1',
-    time: '14:30 Today',
-    date: '20 Sep',
+    time: _fmtAlertTime(12),
+    date: 'Today',
     description: '⚠️ High Power Surge (+8.3%): Power use spiked above normal, raising bill costs and straining the green energy supply',
     severity: 'High',
     anomalyId: 'anom-1',
   },
   {
     id: 'alt-2',
-    time: '18:45 Today',
-    date: '20 Sep',
+    time: _fmtAlertTime(35),
+    date: 'Today',
     description: '⚡ Expensive Peak Rush (+560 MW): Evening power use rose sharply. Shifting heavy appliances now protects your budget and cuts grid emissions',
     severity: 'High',
     anomalyId: 'anom-2',
   },
   {
     id: 'alt-3',
-    time: '15:15 Yesterday',
-    date: '19 Sep',
+    time: 'Yesterday 15:15',
+    date: 'Yesterday',
     description: '🌡️ AC Cooling Jump (+4.0%): Afternoon heat caused higher AC power draw. Setting thermostats to 24°C saves money and stays comfortable',
     severity: 'Medium',
     anomalyId: 'anom-3',
@@ -60,31 +90,30 @@ export const RECENT_ALERTS = [
 export const FORECAST_DATA = {
   '24h': {
     summary: {
-      peakTime: '21:00',
+      peakTime: _fmtHr(_curHr + 8),
       peakMW: 8450,
       averageMW: 7120,
       changePercent: 3.4,
     },
     points: [
-      // Historical segment
-      { time: '08:00', actual: 6300, expected: 6200, isHistory: true },
-      { time: '10:00', actual: 6720, expected: 6580, isHistory: true },
-      { time: '12:00', actual: 6980, expected: 6750, isHistory: true },
-      { time: '14:00', actual: 7420, expected: 6850, isHistory: true, isNow: true },
+      // Historical segment leading to NOW
+      { time: _fmtHr(_curHr - 6), actual: 6300, expected: 6200, isHistory: true },
+      { time: _fmtHr(_curHr - 4), actual: 6720, expected: 6580, isHistory: true },
+      { time: _fmtHr(_curHr - 2), actual: 6980, expected: 6750, isHistory: true },
+      { time: _fmtHr(_curHr), actual: 7420, expected: 6850, isHistory: true, isNow: true },
       // Forecast segment
-      { time: '16:00', forecast: 7480, upper: 7720, lower: 7240 },
-      { time: '18:00', forecast: 7950, upper: 8250, lower: 7650 },
-      { time: '20:00', forecast: 8380, upper: 8710, lower: 8050 },
-      { time: '21:00', forecast: 8450, upper: 8820, lower: 8080 }, // peak
-      { time: '22:00', forecast: 7920, upper: 8280, lower: 7560 },
-      { time: '00:00', forecast: 6540, upper: 6890, lower: 6190 },
-      { time: '02:00', forecast: 5320, upper: 5650, lower: 4990 },
-      { time: '04:00', forecast: 4950, upper: 5260, lower: 4640 },
-      { time: '06:00', forecast: 5620, upper: 5980, lower: 5260 },
-      { time: '08:00', forecast: 6780, upper: 7180, lower: 6380 },
-      { time: '10:00', forecast: 7190, upper: 7610, lower: 6770 },
-      { time: '12:00', forecast: 7350, upper: 7800, lower: 6900 },
-      { time: '14:00', forecast: 7100, upper: 7550, lower: 6650 },
+      { time: _fmtHr(_curHr + 2), forecast: 7480, upper: 7720, lower: 7240 },
+      { time: _fmtHr(_curHr + 4), forecast: 7950, upper: 8250, lower: 7650 },
+      { time: _fmtHr(_curHr + 6), forecast: 8380, upper: 8710, lower: 8050 },
+      { time: _fmtHr(_curHr + 8), forecast: 8450, upper: 8820, lower: 8080 }, // peak
+      { time: _fmtHr(_curHr + 10), forecast: 7920, upper: 8280, lower: 7560 },
+      { time: _fmtHr(_curHr + 12), forecast: 6540, upper: 6890, lower: 6190 },
+      { time: _fmtHr(_curHr + 14), forecast: 5320, upper: 5650, lower: 4990 },
+      { time: _fmtHr(_curHr + 16), forecast: 4950, upper: 5260, lower: 4640 },
+      { time: _fmtHr(_curHr + 18), forecast: 5620, upper: 5980, lower: 5260 },
+      { time: _fmtHr(_curHr + 20), forecast: 6780, upper: 7180, lower: 6380 },
+      { time: _fmtHr(_curHr + 22), forecast: 7190, upper: 7610, lower: 6770 },
+      { time: _fmtHr(_curHr + 24), forecast: 7350, upper: 7800, lower: 6900 },
     ],
   },
   '48h': {
@@ -95,7 +124,7 @@ export const FORECAST_DATA = {
       changePercent: 4.1,
     },
     points: [
-      { time: 'Day 1 14:00', actual: 7420, expected: 6850, isHistory: true, isNow: true },
+      { time: `Day 1 ${_fmtHr(_curHr)}`, actual: 7420, expected: 6850, isHistory: true, isNow: true },
       { time: 'Day 1 20:00', forecast: 8380, upper: 8720, lower: 8040 },
       { time: 'Day 2 02:00', forecast: 5300, upper: 5690, lower: 4910 },
       { time: 'Day 2 08:00', forecast: 6750, upper: 7210, lower: 6290 },
@@ -108,20 +137,20 @@ export const FORECAST_DATA = {
   },
   '7d': {
     summary: {
-      peakTime: '23 Sep 19:30',
+      peakTime: `${_fmtDateOffset(3)} 19:30`,
       peakMW: 8750,
       averageMW: 6990,
       changePercent: 2.8,
     },
     points: [
-      { time: '20 Sep', actual: 7420, expected: 6850, isHistory: true, isNow: true },
-      { time: '21 Sep', forecast: 7600, upper: 8100, lower: 7100 },
-      { time: '22 Sep', forecast: 7820, upper: 8400, lower: 7240 },
-      { time: '23 Sep', forecast: 8250, upper: 8900, lower: 7600 },
-      { time: '24 Sep', forecast: 7910, upper: 8600, lower: 7220 },
-      { time: '25 Sep', forecast: 7420, upper: 8150, lower: 6690 },
-      { time: '26 Sep', forecast: 6980, upper: 7780, lower: 6180 },
-      { time: '27 Sep', forecast: 7250, upper: 8120, lower: 6380 },
+      { time: `${_fmtDateOffset(0)}`, actual: 7420, expected: 6850, isHistory: true, isNow: true },
+      { time: _fmtDateOffset(1), forecast: 7600, upper: 8100, lower: 7100 },
+      { time: _fmtDateOffset(2), forecast: 7820, upper: 8400, lower: 7240 },
+      { time: _fmtDateOffset(3), forecast: 8250, upper: 8900, lower: 7600 },
+      { time: _fmtDateOffset(4), forecast: 7910, upper: 8600, lower: 7220 },
+      { time: _fmtDateOffset(5), forecast: 7420, upper: 8150, lower: 6690 },
+      { time: _fmtDateOffset(6), forecast: 6980, upper: 7780, lower: 6180 },
+      { time: _fmtDateOffset(7), forecast: 7250, upper: 8120, lower: 6380 },
     ],
   },
 };
