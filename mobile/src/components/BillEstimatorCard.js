@@ -110,9 +110,9 @@ export default function BillEstimatorCard({
   const budgetRatio = Math.min(1.0, projectedBill / budgetCap);
   const isOverBudget = bill.budgetCeiling?.status === 'CRITICAL' || projectedBill > budgetCap;
 
-  // Potential appliance shift savings
+  // Potential appliance shift savings (deterministic backend values prioritized)
   const applianceSavings = simulationResult?.totalSavingsRs ?? (bill.todAnalysis?.totalShiftingPotentialRs || 380);
-  const optimizedBill = Math.max(0, Math.round(projectedBill - applianceSavings));
+  const optimizedBill = simulationResult?.simulatedBill ?? Math.max(0, Math.round(projectedBill - applianceSavings));
 
   return (
     <View

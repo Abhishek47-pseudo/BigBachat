@@ -1,18 +1,34 @@
+"""
+Data Preprocessing Pipeline for Electricity Demand Time Series (Phase 18 Enhanced).
+Handles timestamp parsing, frequency alignment, missing gap detection,
+preservation of missingness indicators, dimensional scaling, and clean export.
+"""
+
 import os
 import argparse
 import pandas as pd
 import numpy as np
 
+
 class DataPreprocessor:
     """
     Data Preprocessing Pipeline for Electricity Demand Time Series.
-    Handles timestamp parsing, frequency alignment, missing gap detection,
-    interpolation, and clean export.
+    Enforces canonical units, missingness tracking, and feeder scaling.
     """
 
-    def __init__(self, raw_path: str, output_path: str = "data/cleaned_hourly_demand.csv"):
+    def __init__(
+        self,
+        raw_path: str,
+        output_path: str = "data/cleaned_hourly_demand.csv",
+        feeder_customers: float = 14500.0,
+        baseload_mw: float = 1200.0,
+        region: str = "Mathura"
+    ):
         self.raw_path = raw_path
         self.output_path = output_path
+        self.feeder_customers = feeder_customers
+        self.baseload_mw = baseload_mw
+        self.region = region
 
     def load_and_aggregate(self) -> pd.DataFrame:
         """Load raw smart meter data and aggregate to hourly system-level series."""
@@ -53,7 +69,7 @@ class DataPreprocessor:
         return grouped
 
     def handle_missing_and_interpolate(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Ensure strict 1-hour uniform cadence and interpolate missing gaps."""
+        """Ensure strict 1-hour uniform cadence, record missingness indicators, and interpolate missing gaps."""
         df = df.set_index("timestamp")
         min_ts, max_ts = df.index.min(), df.index.max()
         print(f"[Preprocessing] Timeline range: {min_ts} to {max_ts}")
@@ -66,17 +82,27 @@ class DataPreprocessor:
         df_reindexed = df.reindex(full_index)
         df_reindexed.index.name = "timestamp"
 
-        # Time-based interpolation for gaps
-        df_clean = df_reindexed.interpolate(method="time")
-        # Backfill/forward fill any boundary NaNs
-        df_clean = df_clean.bfill().ffill()
+        # Explicitly preserve missingness indicators before interpolation
+        is_missing = df_reindexed["mean_kwh"].isna()
+        df_reindexed["is_interpolated"] = is_missing
+        df_reindexed["origin"] = np.where(is_missing, "interpolated", "observed")
 
-        # Add scaled system grid demand in Megawatts (MW) for utility-scale consistency:
-        # e.g., representing a municipal feeder zone (base scaling factor ~15,000x + base load)
-        # Scaled to typical urban distribution zone around 6,000 - 8,500 MW for grid dispatcher views
-        base_scaling = 14500.0
-        df_clean["demand_mw"] = (df_clean["mean_kwh"] * base_scaling) + 1200.0
+        # Time-based interpolation for gaps
+        df_clean = df_reindexed.copy()
+        df_clean["mean_kwh"] = df_clean["mean_kwh"].interpolate(method="time").bfill().ffill()
+        if "total_kwh" in df_clean.columns:
+            df_clean["total_kwh"] = df_clean["total_kwh"].interpolate(method="time").bfill().ffill()
+        if "active_meters" in df_clean.columns:
+            df_clean["active_meters"] = df_clean["active_meters"].ffill().bfill()
+
+        # Add scaled system grid demand in Megawatts (MW) with formal provenance:
+        # Feeder active power in MW = (mean_household_kwh * feeder_customers) + baseload_mw
+        df_clean["demand_mw"] = (df_clean["mean_kwh"] * self.feeder_customers) + self.baseload_mw
         df_clean["demand_kwh"] = df_clean["mean_kwh"]
+        df_clean["feeder_scaling_factor"] = self.feeder_customers
+        df_clean["region"] = self.region
+        df_clean["unit_demand_mw"] = "MW"
+        df_clean["unit_demand_kwh"] = "kWh"
 
         df_clean = df_clean.reset_index()
         return df_clean

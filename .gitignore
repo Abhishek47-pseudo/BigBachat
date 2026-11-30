@@ -62,6 +62,17 @@ venv.bak/
 *.db
 *.dump
 
+# Data Pipeline & Raw Ingestion Snapshots
+data/snapshots/
+*.snapshot
+data/calculations/audit_log.json
+data/forecasting/performance_history.json
+
+# Coverage reports
+.coverage
+coverage/
+htmlcov/
+
 # Logs & Debug
 logs
 *.log
@@ -77,3 +88,6 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/
+
+# Viva & Local Reference Notes
+START_COMMANDS.md

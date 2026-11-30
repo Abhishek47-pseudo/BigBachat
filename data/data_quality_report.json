@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-11-30T19:47:35.306168+00:00",
+  "dataset_version": "v1.0.0-phase18-canonical",
+  "source_name": "CEEW Smart Meter - Mathura",
+  "sha256_hash": "4d63ceaf04902e7d4d157211b5aa30841bbae1738c6a7ac200194ffd1d7bdc50",
+  "total_records": 5880,
+  "date_range": {
+    "start": "2019-05-01 00:00:00",
+    "end": "2019-12-31 23:00:00"
+  },
+  "quality_scores": {
+    "completeness": 98.78,
+    "validity": 100.0,
+    "freshness": 75.0,
+    "provenance": 95.0,
+    "overall_quality_index": 95.07
+  },
+  "breakdown": {
+    "missing_records": 72,
+    "interpolated_records": 72,
+    "anomalous_or_clipped": 0
+  },
+  "scaling_specification": {
+    "formula": "demand_mw = ((mean_kwh * 14500.0) / 1000.0) + 1200.0",
+    "energy_unit": "kWh (meter level), MWh (feeder level)",
+    "power_unit": "kW (meter level), MW (feeder level)"
+  },
+  "inference_ready": true
+}

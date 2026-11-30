@@ -1,0 +1,23 @@
+{
+  "v1.0.0-phase18-canonical": {
+    "dataset_version": "v1.0.0-phase18-canonical",
+    "source_name": "CEEW Smart Meter - Mathura",
+    "source_file_or_uri": "plots/india/hourly_mathura2019.csv",
+    "sha256_hash": "4d63ceaf04902e7d4d157211b5aa30841bbae1738c6a7ac200194ffd1d7bdc50",
+    "ingested_at": "2026-11-30 19:47:35.128104+00:00",
+    "created_by": "BigBachat Ingestion Engine",
+    "transformations_applied": [
+      "CEEW interval aggregation to 1-hour uniform steps",
+      "Cadence continuity reindex and time interpolation",
+      "Feeder demand transformation (customers=14500.0, baseload=1200.0MW)",
+      "Physical plausibility bounds clipping"
+    ],
+    "total_rows": 5880,
+    "date_range_start": "2019-05-01 00:00:00",
+    "date_range_end": "2019-12-31 23:00:00",
+    "scaling_formula": "demand_mw = ((mean_kwh * 14500.0) / 1000.0) + 1200.0",
+    "local_path": "data/cleaned_hourly_demand.csv",
+    "notes": "Phase 18 canonical validated dataset with explicit kWh/MW feeder scaling",
+    "registered_at": "2026-11-30T19:47:35.173439+00:00"
+  }
+}

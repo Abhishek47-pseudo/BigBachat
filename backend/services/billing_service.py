@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 from database import Meter, IntervalData, CumulativeReading, InstantaneousReading
+from schemas.numerical_result import CalculationTrace, NumericalStatus
+from services.calculation_traceability import register_trace
 
 # SERC Tariff Schedule Constants (Domestic Single Phase)
 SLAB_1_LIMIT = 100.0  # 0 - 100 kWh
@@ -277,9 +279,36 @@ def estimate_monthly_bill(
             f"₹{int(budget_cap):,} monthly target (₹{headroom:,} buffer remaining)."
         )
 
+    # Register calculation trace for deterministic traceability
+    bill_trace = CalculationTrace(
+        operation="run_rate_bill_estimation",
+        inputs={
+            "meterId": meter_id,
+            "mtdKwh": round(mtd_kwh, 2),
+            "daysElapsed": days_elapsed,
+            "billingCycleDays": days_in_month,
+            "projectedMonthKwh": projected_month_kwh,
+            "budgetCap": budget_cap,
+        },
+        formula="projected_kwh = (mtd_kwh / days_elapsed) * days_in_month; projected_bill = progressive_slabs(projected_kwh)",
+        intermediate_steps=[
+            {"step": "daily_run_rate_kwh", "value": round(daily_run_rate, 2)},
+            {"step": "projected_month_kwh", "value": projected_month_kwh},
+            {"step": "projected_month_bill_rs", "value": projected_bill},
+            {"step": "budget_velocity_ratio", "value": round(budget_ratio, 2)},
+        ],
+        timestamp=now,
+        tariff_source="UPERC/Tariff-2024/018",
+        tariff_effective_date="2024-04-01",
+    )
+    register_trace(bill_trace)
+
     return {
         "meterId": meter_id,
         "calculationTimestamp": now.isoformat(),
+        "traceId": bill_trace.trace_id,
+        "calculationStatus": "ESTIMATED_RUN_RATE",
+        "tariffOrderId": "UPERC/Tariff-2024/018",
         "billingCycleDays": days_in_month,
         "daysElapsed": days_elapsed,
         "daysRemaining": days_remaining,
@@ -365,6 +394,26 @@ def simulate_tariff_impact(
     original_breakdown = calculate_tariff_breakdown(current_projected_kwh)
     total_savings = round(original_breakdown["totalBill"] - simulated_bill, 2)
 
+    sim_trace = CalculationTrace(
+        operation="appliance_shifting_simulation",
+        inputs={
+            "currentProjectedKwh": current_projected_kwh,
+            "shiftedApplianceIds": shifted_appliance_ids,
+            "thermostatReductionKwh": thermostat_reduction_kwh,
+            "budgetCap": budget_cap,
+        },
+        formula="simulated_bill = progressive_slabs(current_kwh - thermostat_kwh) - appliance_savings",
+        intermediate_steps=[
+            {"step": "adjusted_kwh", "value": adjusted_kwh},
+            {"step": "appliance_savings_rs", "value": total_shifting_savings},
+            {"step": "original_bill_rs", "value": original_breakdown["totalBill"]},
+            {"step": "simulated_bill_rs", "value": simulated_bill},
+            {"step": "total_savings_rs", "value": total_savings},
+        ],
+        timestamp=datetime.now(timezone.utc),
+    )
+    register_trace(sim_trace)
+
     return {
         "originalProjectedBill": original_breakdown["totalBill"],
         "simulatedBill": simulated_bill,
@@ -373,4 +422,6 @@ def simulate_tariff_impact(
         "applianceSavingsRs": total_shifting_savings,
         "budgetCapRs": budget_cap,
         "withinBudget": simulated_bill <= budget_cap,
+        "traceId": sim_trace.trace_id,
+        "calculationStatus": "SIMULATED",
     }

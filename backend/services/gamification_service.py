@@ -3,6 +3,8 @@ from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 from database import Meter, IntervalData, CumulativeReading, InstantaneousReading
+from schemas.numerical_result import CalculationTrace, NumericalStatus
+from services.calculation_traceability import register_trace
 
 # ==============================================================================
 # Central Electricity Authority (CEA) & Environmental Baseline Constants
@@ -161,9 +163,30 @@ def calculate_carbon_offset_metrics(
     # Savings percentage against baseline
     percent_saved = round((units_saved_kwh / safe_baseline) * 100, 1) if safe_baseline > 0 else 0.0
 
+    carbon_trace = CalculationTrace(
+        operation="cea_carbon_offset_metrics",
+        inputs={
+            "consumedKwh": safe_consumed,
+            "baselineKwh": safe_baseline,
+            "emissionFactor": INDIA_GRID_EMISSION_FACTOR_KG_PER_KWH,
+        },
+        formula="co2_avoided = (baseline_kwh - consumed_kwh) * emission_factor",
+        intermediate_steps=[
+            {"step": "units_saved_kwh", "value": round(units_saved_kwh, 2)},
+            {"step": "co2_avoided_kg", "value": co2_avoided_kg},
+            {"step": "trees_equivalent", "value": trees_equivalent},
+        ],
+        timestamp=datetime.now(timezone.utc),
+        tariff_source="CEA CO2 Baseline Database v19",
+    )
+    register_trace(carbon_trace)
+
     return {
         "gridEmissionFactorKgPerKwh": INDIA_GRID_EMISSION_FACTOR_KG_PER_KWH,
         "gridAuthority": "Central Electricity Authority (CEA) Baseline Database",
+        "traceId": carbon_trace.trace_id,
+        "calculationStatus": "DERIVED",
+        "sourceId": "src-cea-co2-v19",
         "consumedKwh": round(safe_consumed, 1),
         "baselineKwh": round(safe_baseline, 1),
         "unitsSavedKwh": round(units_saved_kwh, 1),
