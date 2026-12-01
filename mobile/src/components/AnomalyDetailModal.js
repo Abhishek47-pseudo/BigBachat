@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Line, Circle } from 'react-native-svg';
-import { submitPrivacyFeedback } from '../services/api';
+import { submitPrivacyFeedback, analyzeAnomalyDetail } from '../services/api';
 
 export default function AnomalyDetailModal({
   visible,
@@ -17,6 +17,32 @@ export default function AnomalyDetailModal({
   const insets = useSafeAreaInsets();
   const [feedbackLabel, setFeedbackLabel] = useState(null);
   const [feedbackStatus, setFeedbackStatus] = useState('');
+  const [investigation, setInvestigation] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    if (visible && anomaly) {
+      setFeedbackLabel(null);
+      setFeedbackStatus('');
+      analyzeAnomalyDetail({
+        id: anomaly.id ? String(anomaly.id) : undefined,
+        date: anomaly.date,
+        time: anomaly.time,
+        actualDemand: Number(anomaly.actualDemand || 0),
+        expectedDemand: Number(anomaly.expectedDemand || 0),
+        deviationPercent: anomaly.deviationPercent,
+        severity: anomaly.severity,
+        zScore: anomaly.zScore || 0,
+      })
+        .then(res => {
+          if (active && res) setInvestigation(res);
+        })
+        .catch(() => {});
+    } else {
+      setInvestigation(null);
+    }
+    return () => { active = false; };
+  }, [visible, anomaly?.id]);
 
   if (!anomaly) return null;
 
@@ -123,7 +149,7 @@ export default function AnomalyDetailModal({
                   +{anomaly.deviationPercent}% Above Normal Target
                 </Text>
                 <Text style={[styles.calloutDiff, { color: theme.textPrimary }]}>
-                  {anomaly.actualDemand.toLocaleString()} MW (Used) vs {anomaly.expectedDemand.toLocaleString()} MW (Eco-Target)
+                  {anomaly.actualDemand.toLocaleString()} kWh (Used) vs {anomaly.expectedDemand.toLocaleString()} kWh (Eco-Target)
                 </Text>
               </View>
               <View style={styles.scorePill}>
@@ -187,11 +213,11 @@ export default function AnomalyDetailModal({
               <View style={styles.statGrid}>
                 <View style={styles.statCol}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Normal 24h Average</Text>
-                  <Text style={[styles.statVal, { color: theme.textPrimary }]}>{anomaly.rollingMean} MW</Text>
+                  <Text style={[styles.statVal, { color: theme.textPrimary }]}>{anomaly.rollingMean} kWh</Text>
                 </View>
                 <View style={styles.statCol}>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Typical Fluctuation</Text>
-                  <Text style={[styles.statVal, { color: theme.textPrimary }]}>±{anomaly.rollingStd} MW</Text>
+                  <Text style={[styles.statVal, { color: theme.textPrimary }]}>±{anomaly.rollingStd} kWh</Text>
                 </View>
               </View>
 
@@ -208,6 +234,35 @@ export default function AnomalyDetailModal({
                 </View>
               </View>
             </View>
+
+            {/* Phase 23: Contributing Signals & Source Provenance */}
+            {investigation && (
+              <View style={[styles.contextCard, { backgroundColor: theme.cardBgElevated, borderColor: theme.cardBorder }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+                    Signal Investigation
+                  </Text>
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: theme.primary, textTransform: 'uppercase' }}>
+                    {investigation.observationType || 'observed'}
+                  </Text>
+                </View>
+                {(investigation.contributingSignals || []).slice(0, 3).map((sig, idx) => (
+                  <View key={idx} style={{ paddingVertical: 4, borderTopWidth: idx > 0 ? 0.5 : 0, borderTopColor: theme.cardBorder }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textPrimary }}>
+                      {sig.signal}: {sig.value}
+                    </Text>
+                    {!!sig.detail && (
+                      <Text style={{ fontSize: 11, color: theme.textMuted }}>{sig.detail}</Text>
+                    )}
+                  </View>
+                ))}
+                {investigation.feedbackSummary && (
+                  <Text style={{ fontSize: 10, color: theme.textMuted, marginTop: 6 }}>
+                    Advisory feedback: {investigation.feedbackSummary.totalResponses || 0} responses (not treated as ground truth)
+                  </Text>
+                )}
+              </View>
+            )}
 
             {/* Actions */}
             <View style={styles.actionButtons}>

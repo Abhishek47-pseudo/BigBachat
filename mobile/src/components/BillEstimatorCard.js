@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { getBillingEstimate, simulateBilling } from '../services/api';
+import { getBillingEstimate, simulateBilling, getBillingChangeExplanation } from '../services/api';
 
 export default function BillEstimatorCard({
   meterId = 'MTR-001',
@@ -20,6 +20,7 @@ export default function BillEstimatorCard({
   const [budgetCap, setBudgetCap] = useState(2500);
   const [isEditingBudget, setIsEditingBudget] = useState(false);
   const [showCostDetails, setShowCostDetails] = useState(false);
+  const [billExplain, setBillExplain] = useState(null);
 
   // Selected appliances shifted outside peak hours
   const [shiftedAppliances, setShiftedAppliances] = useState([
@@ -32,8 +33,16 @@ export default function BillEstimatorCard({
   const fetchEstimate = async cap => {
     try {
       setLoading(true);
-      const res = await getBillingEstimate(meterId, cap);
-      setData(res);
+      const [res, explainRes] = await Promise.allSettled([
+        getBillingEstimate(meterId, cap),
+        getBillingChangeExplanation(meterId, cap),
+      ]);
+      if (res.status === 'fulfilled') {
+        setData(res.value);
+      }
+      if (explainRes.status === 'fulfilled' && explainRes.value) {
+        setBillExplain(explainRes.value);
+      }
     } catch (err) {
       console.warn('Failed to load billing estimate:', err);
     } finally {
@@ -440,6 +449,18 @@ export default function BillEstimatorCard({
                 ₹{bill.progressiveCostDetails?.electricityDuty || 59}
               </Text>
             </View>
+            {billExplain?.drivers?.length > 0 && (
+              <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 0.5, borderTopColor: theme.cardBorder }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: theme.textSecondary, marginBottom: 4 }}>
+                  Why your projected bill changed
+                </Text>
+                {billExplain.drivers.slice(0, 3).map((d, i) => (
+                  <Text key={i} style={{ fontSize: 11, color: theme.textMuted, marginBottom: 2 }}>
+                    • {d.factor}: {d.detail}
+                  </Text>
+                ))}
+              </View>
+            )}
           </View>
         )}
       </View>

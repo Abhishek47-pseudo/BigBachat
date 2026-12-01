@@ -11,7 +11,9 @@ import { useTheme } from '../theme/ThemeContext';
 import Header from '../components/Header';
 import SegmentedControl from '../components/SegmentedControl';
 import ForecastChart from '../components/ForecastChart';
+import PersonalisationCard from '../components/PersonalisationCard';
 import { FORECAST_DATA, MODEL_INFO } from '../data/mockData';
+import { toKwh } from '../utils/units';
 import {
   getForecastInsightsAI,
   getDemandForecast,
@@ -160,7 +162,7 @@ export default function ForecastScreen() {
                       )}
                     </View>
                     <Text style={[styles.tdVal, { color: p.forecast ? theme.accent : theme.textPrimary, flex: 1 }]}>
-                      {val?.toLocaleString()} MW
+                      {val?.toLocaleString()} kWh
                     </Text>
                     <Text style={[styles.tdBand, { color: theme.textSecondary, flex: 1.4 }]}>
                       {p.lower && p.upper ? `${p.lower.toLocaleString()} – ${p.upper.toLocaleString()}` : 'Past Record'}
@@ -181,7 +183,7 @@ export default function ForecastScreen() {
               <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Peak Cost Hour</Text>
             </View>
             <Text style={[styles.summaryValue, { color: theme.textPrimary }]}>
-              {summary.peakMW.toLocaleString()} <Text style={styles.summaryUnit}>MW</Text>
+              {(summary.peakKwh ?? summary.peakMW).toLocaleString()} <Text style={styles.summaryUnit}>kWh</Text>
             </Text>
             <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
               Highest cost window at {summary.peakTime}
@@ -195,7 +197,7 @@ export default function ForecastScreen() {
               <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>Average Power</Text>
             </View>
             <Text style={[styles.summaryValue, { color: theme.textPrimary }]}>
-              {summary.averageMW.toLocaleString()} <Text style={styles.summaryUnit}>MW</Text>
+              {(summary.averageKwh ?? summary.averageMW).toLocaleString()} <Text style={styles.summaryUnit}>kWh</Text>
             </Text>
             <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
               Normal steady consumption
@@ -270,7 +272,7 @@ export default function ForecastScreen() {
                   }}
                 >
                   {drv.shapContributionMw >= 0 ? '+' : ''}
-                  {drv.shapContributionMw} MW
+                  {toKwh(drv.shapContributionMw, 'MW')} kWh
                 </Text>
               </View>
             ))}
@@ -284,6 +286,9 @@ export default function ForecastScreen() {
             )}
           </View>
         )}
+
+        {/* Phase 26: Personalised Energy Intelligence & Schedule Optimisation */}
+        <PersonalisationCard householdId="HH-001" />
 
         {/* Collapsible Model Info Section */}
         <View
@@ -443,7 +448,7 @@ export default function ForecastScreen() {
                     setAiInsights(data);
                   } catch (e) {
                     setAiInsights({
-                      peakRiskAssessment: `Peak electricity demand reaches ${summary.peakMW} MW around ${summary.peakTime}, when electricity rates are at their highest.`,
+                      peakRiskAssessment: `Peak electricity demand reaches ${summary.peakKwh ?? summary.peakMW} kWh around ${summary.peakTime}, when electricity rates are at their highest.`,
                       recommendedShiftingHours: 'Run washing machines, dishwashers, and water pumps between 11:00 AM – 2:00 PM (clean solar hours) or 10:00 PM – 6:00 AM (cheap off-peak rate).',
                       tariffImpact: 'Saves up to 25% on power rates by avoiding peak-hour surcharges between 6:00 PM and 10:00 PM.',
                       operationalChecklist: [

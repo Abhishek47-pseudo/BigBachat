@@ -6,7 +6,7 @@ import { useTheme } from '../theme/ThemeContext';
 export default function MetricCard({
   title,
   value,
-  unit = 'MW',
+  unit = 'kWh',
   subText,
   subIcon,
   subColor,

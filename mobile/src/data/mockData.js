@@ -11,50 +11,50 @@ const _fmtDateOffset = (days) => {
   return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 };
 
-// Mock data for BigBachat Energy Intelligence
+// Mock data for BigBachat Energy Intelligence (standardized in kWh)
 export const KPI_DATA = {
-  currentDemand: 7420, // MW
-  expectedDemand: 6850, // MW
+  currentDemand: 7.42, // kWh
+  expectedDemand: 6.85, // kWh
   deviationPercent: 8.3, // %
-  peakDemandToday: 8110, // MW
+  peakDemandToday: 8.11, // kWh
   peakDemandTime: '19:00',
   anomaliesToday: 2,
   lastUpdated: `Updated at ${_mockNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
   status: 'live', // 'live' | 'stale' | 'offline'
 };
 
-// 24-hour actual vs expected demand series for Overview sparkline
+// 24-hour actual vs expected demand series for Overview sparkline (kWh)
 export const SPARKLINE_24H = [
-  { hour: _fmtHr(_curHr - 12), actual: 5200, expected: 5150 },
-  { hour: _fmtHr(_curHr - 10), actual: 4950, expected: 4900 },
-  { hour: _fmtHr(_curHr - 8), actual: 4800, expected: 4820 },
-  { hour: _fmtHr(_curHr - 6), actual: 5400, expected: 5350 },
-  { hour: _fmtHr(_curHr - 4), actual: 6300, expected: 6200 },
-  { hour: _fmtHr(_curHr - 2), actual: 6720, expected: 6580 },
-  { hour: _fmtHr(_curHr), actual: 7420, expected: 6850, isAnomaly: true, isNow: true },
-  { hour: _fmtHr(_curHr + 2), actual: 7650, expected: 7100 },
-  { hour: _fmtHr(_curHr + 4), actual: 8020, expected: 7480 },
-  { hour: _fmtHr(_curHr + 6), actual: 8110, expected: 7550, isAnomaly: true },
-  { hour: _fmtHr(_curHr + 8), actual: 7890, expected: 7400 },
-  { hour: _fmtHr(_curHr + 10), actual: 6850, expected: 6700 },
+  { hour: _fmtHr(_curHr - 12), actual: 5.20, expected: 5.15 },
+  { hour: _fmtHr(_curHr - 10), actual: 4.95, expected: 4.90 },
+  { hour: _fmtHr(_curHr - 8), actual: 4.80, expected: 4.82 },
+  { hour: _fmtHr(_curHr - 6), actual: 5.40, expected: 5.35 },
+  { hour: _fmtHr(_curHr - 4), actual: 6.30, expected: 6.20 },
+  { hour: _fmtHr(_curHr - 2), actual: 6.72, expected: 6.58 },
+  { hour: _fmtHr(_curHr), actual: 7.42, expected: 6.85, isAnomaly: true, isNow: true },
+  { hour: _fmtHr(_curHr + 2), actual: 7.65, expected: 7.10 },
+  { hour: _fmtHr(_curHr + 4), actual: 8.02, expected: 7.48 },
+  { hour: _fmtHr(_curHr + 6), actual: 8.11, expected: 7.55, isAnomaly: true },
+  { hour: _fmtHr(_curHr + 8), actual: 7.89, expected: 7.40 },
+  { hour: _fmtHr(_curHr + 10), actual: 6.85, expected: 6.70 },
 ];
 
 export function getSparkline24H() {
   const now = new Date();
   const curH = now.getHours();
   return [
-    { hour: _fmtHr(curH - 12), actual: 5200, expected: 5150 },
-    { hour: _fmtHr(curH - 10), actual: 4950, expected: 4900 },
-    { hour: _fmtHr(curH - 8), actual: 4800, expected: 4820 },
-    { hour: _fmtHr(curH - 6), actual: 5400, expected: 5350 },
-    { hour: _fmtHr(curH - 4), actual: 6300, expected: 6200 },
-    { hour: _fmtHr(curH - 2), actual: 6720, expected: 6580 },
-    { hour: _fmtHr(curH), actual: 7420, expected: 6850, isAnomaly: true, isNow: true },
-    { hour: _fmtHr(curH + 2), actual: 7650, expected: 7100 },
-    { hour: _fmtHr(curH + 4), actual: 8020, expected: 7480 },
-    { hour: _fmtHr(curH + 6), actual: 8110, expected: 7550, isAnomaly: true },
-    { hour: _fmtHr(curH + 8), actual: 7890, expected: 7400 },
-    { hour: _fmtHr(curH + 10), actual: 6850, expected: 6700 },
+    { hour: _fmtHr(curH - 12), actual: 5.20, expected: 5.15 },
+    { hour: _fmtHr(curH - 10), actual: 4.95, expected: 4.90 },
+    { hour: _fmtHr(curH - 8), actual: 4.80, expected: 4.82 },
+    { hour: _fmtHr(curH - 6), actual: 5.40, expected: 5.35 },
+    { hour: _fmtHr(curH - 4), actual: 6.30, expected: 6.20 },
+    { hour: _fmtHr(curH - 2), actual: 6.72, expected: 6.58 },
+    { hour: _fmtHr(curH), actual: 7.42, expected: 6.85, isAnomaly: true, isNow: true },
+    { hour: _fmtHr(curH + 2), actual: 7.65, expected: 7.10 },
+    { hour: _fmtHr(curH + 4), actual: 8.02, expected: 7.48 },
+    { hour: _fmtHr(curH + 6), actual: 8.11, expected: 7.55, isAnomaly: true },
+    { hour: _fmtHr(curH + 8), actual: 7.89, expected: 7.40 },
+    { hour: _fmtHr(curH + 10), actual: 6.85, expected: 6.70 },
   ];
 }
 
@@ -72,7 +72,7 @@ export const RECENT_ALERTS = [
     id: 'alt-2',
     time: _fmtAlertTime(35),
     date: 'Today',
-    description: '⚡ Expensive Peak Rush (+560 MW): Evening power use rose sharply. Shifting heavy appliances now protects your budget and cuts grid emissions',
+    description: '⚡ Expensive Peak Rush (+0.56 kWh): Evening power use rose sharply. Shifting heavy appliances now protects your budget and cuts grid emissions',
     severity: 'High',
     anomalyId: 'anom-2',
   },
@@ -86,71 +86,71 @@ export const RECENT_ALERTS = [
   },
 ];
 
-// Forecast datasets
+// Forecast datasets (kWh)
 export const FORECAST_DATA = {
   '24h': {
     summary: {
       peakTime: _fmtHr(_curHr + 8),
-      peakMW: 8450,
-      averageMW: 7120,
+      peakMW: 8.45,
+      averageMW: 7.12,
       changePercent: 3.4,
     },
     points: [
       // Historical segment leading to NOW
-      { time: _fmtHr(_curHr - 6), actual: 6300, expected: 6200, isHistory: true },
-      { time: _fmtHr(_curHr - 4), actual: 6720, expected: 6580, isHistory: true },
-      { time: _fmtHr(_curHr - 2), actual: 6980, expected: 6750, isHistory: true },
-      { time: _fmtHr(_curHr), actual: 7420, expected: 6850, isHistory: true, isNow: true },
+      { time: _fmtHr(_curHr - 6), actual: 6.30, expected: 6.20, isHistory: true },
+      { time: _fmtHr(_curHr - 4), actual: 6.72, expected: 6.58, isHistory: true },
+      { time: _fmtHr(_curHr - 2), actual: 6.98, expected: 6.75, isHistory: true },
+      { time: _fmtHr(_curHr), actual: 7.42, expected: 6.85, isHistory: true, isNow: true },
       // Forecast segment
-      { time: _fmtHr(_curHr + 2), forecast: 7480, upper: 7720, lower: 7240 },
-      { time: _fmtHr(_curHr + 4), forecast: 7950, upper: 8250, lower: 7650 },
-      { time: _fmtHr(_curHr + 6), forecast: 8380, upper: 8710, lower: 8050 },
-      { time: _fmtHr(_curHr + 8), forecast: 8450, upper: 8820, lower: 8080 }, // peak
-      { time: _fmtHr(_curHr + 10), forecast: 7920, upper: 8280, lower: 7560 },
-      { time: _fmtHr(_curHr + 12), forecast: 6540, upper: 6890, lower: 6190 },
-      { time: _fmtHr(_curHr + 14), forecast: 5320, upper: 5650, lower: 4990 },
-      { time: _fmtHr(_curHr + 16), forecast: 4950, upper: 5260, lower: 4640 },
-      { time: _fmtHr(_curHr + 18), forecast: 5620, upper: 5980, lower: 5260 },
-      { time: _fmtHr(_curHr + 20), forecast: 6780, upper: 7180, lower: 6380 },
-      { time: _fmtHr(_curHr + 22), forecast: 7190, upper: 7610, lower: 6770 },
-      { time: _fmtHr(_curHr + 24), forecast: 7350, upper: 7800, lower: 6900 },
+      { time: _fmtHr(_curHr + 2), forecast: 7.48, upper: 7.72, lower: 7.24 },
+      { time: _fmtHr(_curHr + 4), forecast: 7.95, upper: 8.25, lower: 7.65 },
+      { time: _fmtHr(_curHr + 6), forecast: 8.38, upper: 8.71, lower: 8.05 },
+      { time: _fmtHr(_curHr + 8), forecast: 8.45, upper: 8.82, lower: 8.08 }, // peak
+      { time: _fmtHr(_curHr + 10), forecast: 7.92, upper: 8.28, lower: 7.56 },
+      { time: _fmtHr(_curHr + 12), forecast: 6.54, upper: 6.89, lower: 6.19 },
+      { time: _fmtHr(_curHr + 14), forecast: 5.32, upper: 5.65, lower: 4.99 },
+      { time: _fmtHr(_curHr + 16), forecast: 4.95, upper: 5.26, lower: 4.64 },
+      { time: _fmtHr(_curHr + 18), forecast: 5.62, upper: 5.98, lower: 5.26 },
+      { time: _fmtHr(_curHr + 20), forecast: 6.78, upper: 7.18, lower: 6.38 },
+      { time: _fmtHr(_curHr + 22), forecast: 7.19, upper: 7.61, lower: 6.77 },
+      { time: _fmtHr(_curHr + 24), forecast: 7.35, upper: 7.80, lower: 6.90 },
     ],
   },
   '48h': {
     summary: {
       peakTime: 'Tomorrow 20:30',
-      peakMW: 8590,
-      averageMW: 7080,
+      peakMW: 8.59,
+      averageMW: 7.08,
       changePercent: 4.1,
     },
     points: [
-      { time: `Day 1 ${_fmtHr(_curHr)}`, actual: 7420, expected: 6850, isHistory: true, isNow: true },
-      { time: 'Day 1 20:00', forecast: 8380, upper: 8720, lower: 8040 },
-      { time: 'Day 2 02:00', forecast: 5300, upper: 5690, lower: 4910 },
-      { time: 'Day 2 08:00', forecast: 6750, upper: 7210, lower: 6290 },
-      { time: 'Day 2 14:00', forecast: 7320, upper: 7850, lower: 6790 },
-      { time: 'Day 2 20:30', forecast: 8590, upper: 9150, lower: 8030 },
-      { time: 'Day 3 02:00', forecast: 5280, upper: 5820, lower: 4740 },
-      { time: 'Day 3 08:00', forecast: 6810, upper: 7430, lower: 6190 },
-      { time: 'Day 3 14:00', forecast: 7250, upper: 7920, lower: 6580 },
+      { time: `Day 1 ${_fmtHr(_curHr)}`, actual: 7.42, expected: 6.85, isHistory: true, isNow: true },
+      { time: 'Day 1 20:00', forecast: 8.38, upper: 8.72, lower: 8.04 },
+      { time: 'Day 2 02:00', forecast: 5.30, upper: 5.69, lower: 4.91 },
+      { time: 'Day 2 08:00', forecast: 6.75, upper: 7.21, lower: 6.29 },
+      { time: 'Day 2 14:00', forecast: 7.32, upper: 7.85, lower: 6.79 },
+      { time: 'Day 2 20:30', forecast: 8.59, upper: 9.15, lower: 8.03 },
+      { time: 'Day 3 02:00', forecast: 5.28, upper: 5.82, lower: 4.74 },
+      { time: 'Day 3 08:00', forecast: 6.81, upper: 7.43, lower: 6.19 },
+      { time: 'Day 3 14:00', forecast: 7.25, upper: 7.92, lower: 6.58 },
     ],
   },
   '7d': {
     summary: {
       peakTime: `${_fmtDateOffset(3)} 19:30`,
-      peakMW: 8750,
-      averageMW: 6990,
+      peakMW: 8.75,
+      averageMW: 6.99,
       changePercent: 2.8,
     },
     points: [
-      { time: `${_fmtDateOffset(0)}`, actual: 7420, expected: 6850, isHistory: true, isNow: true },
-      { time: _fmtDateOffset(1), forecast: 7600, upper: 8100, lower: 7100 },
-      { time: _fmtDateOffset(2), forecast: 7820, upper: 8400, lower: 7240 },
-      { time: _fmtDateOffset(3), forecast: 8250, upper: 8900, lower: 7600 },
-      { time: _fmtDateOffset(4), forecast: 7910, upper: 8600, lower: 7220 },
-      { time: _fmtDateOffset(5), forecast: 7420, upper: 8150, lower: 6690 },
-      { time: _fmtDateOffset(6), forecast: 6980, upper: 7780, lower: 6180 },
-      { time: _fmtDateOffset(7), forecast: 7250, upper: 8120, lower: 6380 },
+      { time: `${_fmtDateOffset(0)}`, actual: 7.42, expected: 6.85, isHistory: true, isNow: true },
+      { time: _fmtDateOffset(1), forecast: 7.60, upper: 8.10, lower: 7.10 },
+      { time: _fmtDateOffset(2), forecast: 7.82, upper: 8.40, lower: 7.24 },
+      { time: _fmtDateOffset(3), forecast: 8.25, upper: 8.90, lower: 7.60 },
+      { time: _fmtDateOffset(4), forecast: 7.91, upper: 8.60, lower: 7.22 },
+      { time: _fmtDateOffset(5), forecast: 7.42, upper: 8.15, lower: 6.69 },
+      { time: _fmtDateOffset(6), forecast: 6.98, upper: 7.78, lower: 6.18 },
+      { time: _fmtDateOffset(7), forecast: 7.25, upper: 8.12, lower: 6.38 },
     ],
   },
 };
@@ -166,25 +166,25 @@ export const MODEL_INFO = {
   baselineComparison: '34.6% more accurate than basic estimates — helping you avoid peak surcharges',
 };
 
-// Anomaly items (energy spikes & waste events)
+// Anomaly items (energy spikes & waste events in kWh)
 export const ANOMALIES_LIST = [
   {
     id: 'anom-1',
     date: '20 Sep',
     time: '14:30',
     fullTimestamp: '20 Sep 2026, 14:30',
-    actualDemand: 7420,
-    expectedDemand: 6850,
+    actualDemand: 7.42,
+    expectedDemand: 6.85,
     deviationPercent: 8.3,
     severity: 'High',
     score: 0.88,
     reviewed: false,
     dayOfWeek: 'Sunday',
-    rollingMean: 6820,
-    rollingStd: 140,
+    rollingMean: 6.82,
+    rollingStd: 0.14,
     zScore: 4.28,
-    trend: [6650, 6720, 6800, 6850, 7420, 7350, 7200],
-    expectedTrend: [6620, 6680, 6750, 6850, 6880, 6920, 6950],
+    trend: [6.65, 6.72, 6.80, 6.85, 7.42, 7.35, 7.20],
+    expectedTrend: [6.62, 6.68, 6.75, 6.85, 6.88, 6.92, 6.95],
     explanationQuery: 'Why did power use spike today at 14:30, and how can we save money on our electricity bill?',
   },
   {
@@ -192,18 +192,18 @@ export const ANOMALIES_LIST = [
     date: '20 Sep',
     time: '18:45',
     fullTimestamp: '20 Sep 2026, 18:45',
-    actualDemand: 8110,
-    expectedDemand: 7550,
+    actualDemand: 8.11,
+    expectedDemand: 7.55,
     deviationPercent: 7.4,
     severity: 'High',
     score: 0.82,
     reviewed: false,
     dayOfWeek: 'Sunday',
-    rollingMean: 7490,
-    rollingStd: 150,
+    rollingMean: 7.49,
+    rollingStd: 0.15,
     zScore: 4.13,
-    trend: [7200, 7380, 7550, 7700, 8110, 7980, 7820],
-    expectedTrend: [7180, 7320, 7450, 7550, 7600, 7640, 7600],
+    trend: [7.20, 7.38, 7.55, 7.70, 8.11, 7.98, 7.82],
+    expectedTrend: [7.18, 7.32, 7.45, 7.55, 7.60, 7.64, 7.60],
     explanationQuery: 'Explain the expensive evening power surge at 18:45 and what simple eco-habits lower costs.',
   },
   {
@@ -211,18 +211,18 @@ export const ANOMALIES_LIST = [
     date: '19 Sep',
     time: '15:15',
     fullTimestamp: '19 Sep 2026, 15:15',
-    actualDemand: 7050,
-    expectedDemand: 6780,
+    actualDemand: 7.05,
+    expectedDemand: 6.78,
     deviationPercent: 4.0,
     severity: 'Medium',
     score: 0.54,
     reviewed: true,
     dayOfWeek: 'Saturday',
-    rollingMean: 6750,
-    rollingStd: 130,
+    rollingMean: 6.75,
+    rollingStd: 0.13,
     zScore: 2.31,
-    trend: [6500, 6620, 6700, 6780, 7050, 6980, 6850],
-    expectedTrend: [6490, 6600, 6690, 6780, 6820, 6800, 6760],
+    trend: [6.50, 6.62, 6.70, 6.78, 7.05, 6.98, 6.85],
+    expectedTrend: [6.49, 6.60, 6.69, 6.78, 6.82, 6.80, 6.76],
     explanationQuery: 'What caused the power jump on 19 Sep, and what simple steps can save energy?',
   },
   {
@@ -230,18 +230,18 @@ export const ANOMALIES_LIST = [
     date: '19 Sep',
     time: '11:00',
     fullTimestamp: '19 Sep 2026, 11:00',
-    actualDemand: 6810,
-    expectedDemand: 6750,
+    actualDemand: 6.81,
+    expectedDemand: 6.75,
     deviationPercent: 0.9,
     severity: 'Low',
     score: 0.12,
     reviewed: true,
     dayOfWeek: 'Saturday',
-    rollingMean: 6740,
-    rollingStd: 120,
+    rollingMean: 6.74,
+    rollingStd: 0.12,
     zScore: 0.58,
-    trend: [6520, 6610, 6700, 6750, 6810, 6780, 6740],
-    expectedTrend: [6510, 6600, 6690, 6750, 6770, 6760, 6730],
+    trend: [6.52, 6.61, 6.70, 6.75, 6.81, 6.78, 6.74],
+    expectedTrend: [6.51, 6.60, 6.69, 6.75, 6.77, 6.76, 6.73],
     explanationQuery: 'How steady and energy-efficient was power consumption on 19 Sep at 11:00?',
   },
 ];
@@ -317,7 +317,7 @@ export const INITIAL_CHAT_MESSAGES = [
     id: 'msg-2',
     sender: 'assistant',
     text:
-      'Today at 14:30, community power use surged to **7,420 MW** — that is **+8.3% (+570 MW)** above our normal eco-target.\n\n' +
+      'Today at 14:30, household power use surged to **7.42 kWh** — that is **+8.3% (+0.57 kWh)** above our normal eco-target.\n\n' +
       '**🔍 Why did this happen?**\n' +
       'Unusually hot weather caused air conditioners across homes and shops to run at maximum power simultaneously, causing a heavy surge in energy draw.\n\n' +
       '**💰 How to cut your electricity bill (BigBachat Tips):**\n' +
@@ -327,8 +327,8 @@ export const INITIAL_CHAT_MESSAGES = [
       'When power surges during peak hours, utilities are forced to turn on dirty, high-emission fossil fuel backup generators. By smoothing your power use, you directly reduce neighborhood carbon emissions!',
     timestamp: '14:32',
     liveContext: {
-      currentDemand: '7,420 MW',
-      expectedDemand: '6,850 MW',
+      currentDemand: '7.42 kWh',
+      expectedDemand: '6.85 kWh',
       deviation: '+8.3%',
     },
     sources: ['src-1', 'src-2', 'src-3'],

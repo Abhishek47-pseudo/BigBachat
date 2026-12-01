@@ -108,7 +108,7 @@ export default function ForecastChart({ points, height = 220 }) {
             {selectedPoint.time}
           </Text>
           <Text style={[styles.tooltipVal, { color: theme.accent }]}>
-            {selectedVal?.toLocaleString()} <Text style={styles.tooltipUnit}>MW</Text>
+            {selectedVal?.toLocaleString()} <Text style={styles.tooltipUnit}>kWh</Text>
           </Text>
         </View>
 
@@ -119,7 +119,7 @@ export default function ForecastChart({ points, height = 220 }) {
                 90% Confidence Band:
               </Text>
               <Text style={[styles.confidenceRange, { color: theme.textPrimary }]}>
-                {selectedPoint.lower.toLocaleString()} – {selectedPoint.upper.toLocaleString()} MW
+                {selectedPoint.lower.toLocaleString()} – {selectedPoint.upper.toLocaleString()} kWh
               </Text>
             </View>
           ) : (

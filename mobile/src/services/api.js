@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { toKwh } from '../utils/units';
 
 // Default backend URL:
 // 1. Process environment override (EXPO_PUBLIC_API_URL)
@@ -133,7 +134,27 @@ export async function getDemandForecast(range = '24h') {
   try {
     const res = await fetch(`${API_BASE_URL}/demand/forecast?range=${range}`);
     if (!res.ok) throw new Error(`Status ${res.status}`);
-    return await res.json();
+    const data = await res.json();
+    if (data?.summary) {
+      data.summary = {
+        ...data.summary,
+        peakKwh: toKwh(data.summary.peakKwh ?? data.summary.peakMW, 'auto'),
+        averageKwh: toKwh(data.summary.averageKwh ?? data.summary.averageMW, 'auto'),
+        peakMW: toKwh(data.summary.peakMW ?? data.summary.peakKwh, 'auto'),
+        averageMW: toKwh(data.summary.averageMW ?? data.summary.averageKwh, 'auto'),
+      };
+    }
+    if (Array.isArray(data?.points)) {
+      data.points = data.points.map(pt => ({
+        ...pt,
+        actual: pt.actual !== undefined ? toKwh(pt.actual, 'auto') : undefined,
+        expected: pt.expected !== undefined ? toKwh(pt.expected, 'auto') : undefined,
+        forecast: pt.forecast !== undefined ? toKwh(pt.forecast, 'auto') : undefined,
+        upper: pt.upper !== undefined ? toKwh(pt.upper, 'auto') : undefined,
+        lower: pt.lower !== undefined ? toKwh(pt.lower, 'auto') : undefined,
+      }));
+    }
+    return data;
   } catch (err) {
     console.warn('[API] getDemandForecast failed:', err);
     throw err;
@@ -161,7 +182,13 @@ export async function getGridMetrics() {
   try {
     const res = await fetch(`${API_BASE_URL}/metrics`);
     if (!res.ok) throw new Error(`Status ${res.status}`);
-    return await res.json();
+    const data = await res.json();
+    return {
+      ...data,
+      currentDemand: toKwh(data.currentDemand, 'auto'),
+      expectedDemand: toKwh(data.expectedDemand, 'auto'),
+      peakDemandToday: toKwh(data.peakDemandToday, 'auto'),
+    };
   } catch (err) {
     console.warn('[API] getGridMetrics failed:', err);
     throw err;
@@ -169,14 +196,18 @@ export async function getGridMetrics() {
 }
 
 /**
- * Fetch 24-hour historical demand sparkline points
+ * Fetch 24-hour historical demand sparkline points (normalized to kWh)
  */
 export async function getDemandHistory() {
   try {
     const res = await fetch(`${API_BASE_URL}/demand/history`);
     if (!res.ok) throw new Error(`Status ${res.status}`);
     const data = await res.json();
-    return data.points || [];
+    return (data.points || []).map(pt => ({
+      ...pt,
+      actual: toKwh(pt.actual, 'auto'),
+      expected: toKwh(pt.expected, 'auto'),
+    }));
   } catch (err) {
     console.warn('[API] getDemandHistory failed:', err);
     throw err;
@@ -184,13 +215,23 @@ export async function getDemandHistory() {
 }
 
 /**
- * Fetch detected anomalies with Z-scores and deviations
+ * Fetch detected anomalies with Z-scores and deviations (normalized to kWh)
  */
 export async function getAnomalies(limit = 50) {
   try {
     const res = await fetch(`${API_BASE_URL}/anomalies?limit=${limit}`);
     if (!res.ok) throw new Error(`Status ${res.status}`);
-    return await res.json();
+    const items = await res.json();
+    if (!Array.isArray(items)) return items;
+    return items.map(a => ({
+      ...a,
+      actualDemand: toKwh(a.actualDemand, 'auto'),
+      expectedDemand: toKwh(a.expectedDemand, 'auto'),
+      rollingMean: toKwh(a.rollingMean, 'auto'),
+      rollingStd: toKwh(a.rollingStd, 'auto'),
+      trend: Array.isArray(a.trend) ? a.trend.map(v => toKwh(v, 'auto')) : a.trend,
+      expectedTrend: Array.isArray(a.expectedTrend) ? a.expectedTrend.map(v => toKwh(v, 'auto')) : a.expectedTrend,
+    }));
   } catch (err) {
     console.warn('[API] getAnomalies failed:', err);
     throw err;

@@ -15,24 +15,39 @@ import MetricCard from '../components/MetricCard';
 import SparklineChart from '../components/SparklineChart';
 import BillEstimatorCard from '../components/BillEstimatorCard';
 import EcoGamificationCard from '../components/EcoGamificationCard';
+import IntegrationsHealthCard from '../components/IntegrationsHealthCard';
 import { OverviewSkeleton } from '../components/SkeletonLoader';
 import { KPI_DATA, SPARKLINE_24H, RECENT_ALERTS, getSparkline24H } from '../data/mockData';
-import { getGridMetrics, getDemandHistory, getAlerts } from '../services/api';
+import {
+  getGridMetrics,
+  getDemandHistory,
+  getAlerts,
+  getTrustDashboardStatus,
+  getIntegrationsHealth,
+  getNotifications,
+  acknowledgeNotification,
+} from '../services/api';
 
 export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, onAskAssistant }) {
   const { theme, isLoadingSkeleton } = useTheme();
   const [kpiData, setKpiData] = useState(KPI_DATA);
   const [sparklineData, setSparklineData] = useState(() => (typeof getSparkline24H === 'function' ? getSparkline24H() : SPARKLINE_24H));
   const [alertsData, setAlertsData] = useState(RECENT_ALERTS);
+  const [trustStatus, setTrustStatus] = useState(null);
+  const [integrationsHealth, setIntegrationsHealth] = useState(null);
+  const [activeNotifications, setActiveNotifications] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(() => `Updated at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
 
   const fetchLiveData = async () => {
     try {
-      const [metricsRes, historyRes, alertsRes] = await Promise.allSettled([
+      const [metricsRes, historyRes, alertsRes, trustRes, healthRes, notifRes] = await Promise.allSettled([
         getGridMetrics(),
         getDemandHistory(),
         getAlerts(),
+        getTrustDashboardStatus('MTR-001'),
+        getIntegrationsHealth(),
+        getNotifications(true),
       ]);
 
       if (metricsRes.status === 'fulfilled' && metricsRes.value) {
@@ -76,6 +91,16 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
           };
         });
         setAlertsData(mappedAlerts);
+      }
+
+      if (trustRes.status === 'fulfilled' && trustRes.value) {
+        setTrustStatus(trustRes.value);
+      }
+      if (healthRes.status === 'fulfilled' && healthRes.value) {
+        setIntegrationsHealth(healthRes.value);
+      }
+      if (notifRes.status === 'fulfilled' && notifRes.value?.notifications) {
+        setActiveNotifications(notifRes.value.notifications);
       }
 
       const formattedNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -139,7 +164,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               <MetricCard
                 title="Power Used Now"
                 value={kpiData.currentDemand}
-                unit="MW"
+                unit="kWh"
                 deviation={`▲ ${kpiData.deviationPercent >= 0 ? '+' : ''}${kpiData.deviationPercent}% vs normal`}
                 deviationType={kpiData.deviationPercent > 5 ? 'warning' : 'neutral'}
                 subText="Current electricity flow"
@@ -150,7 +175,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               <MetricCard
                 title="Normal Eco-Target"
                 value={kpiData.expectedDemand}
-                unit="MW"
+                unit="kWh"
                 subText="Ideal green baseline"
                 subIcon="leaf-outline"
                 style={{ flex: 1 }}
@@ -162,7 +187,7 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
               <MetricCard
                 title="Peak Rush Today"
                 value={kpiData.peakDemandToday}
-                unit="MW"
+                unit="kWh"
                 subText={`Highest draw at ${kpiData.peakDemandTime}`}
                 subIcon="time-outline"
                 subColor={theme.accent}
@@ -224,6 +249,55 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
 
             <SparklineChart data={sparklineData} height={140} />
           </View>
+
+          {/* Section: Phase 23 Trust & Freshness Status */}
+          {trustStatus && (
+            <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+                  Data Trust &amp; Freshness
+                </Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: theme.primary }}>
+                  {(trustStatus.overallFreshness || 'OBSERVED').toUpperCase()}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                {(trustStatus.sources || []).slice(0, 4).map((src, idx) => (
+                  <View
+                    key={idx}
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: 8,
+                      backgroundColor: theme.cardHover,
+                      borderWidth: 1,
+                      borderColor: theme.cardBorder,
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: theme.textPrimary }}>
+                      {src.source}: {src.status}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={{ fontSize: 11, color: theme.textMuted }}>
+                Observed meter readings, predicted forecasts, and simulated savings are tracked separately.
+              </Text>
+            </View>
+          )}
+
+          {/* Section: Phase 24 External Integrations & Active Alerts */}
+          <IntegrationsHealthCard
+            health={integrationsHealth}
+            notifications={activeNotifications}
+            onAcknowledge={async id => {
+              try {
+                await acknowledgeNotification(id);
+                setActiveNotifications(prev => prev.filter(n => n.notification_id !== id));
+              } catch (e) {}
+            }}
+            onRefresh={fetchLiveData}
+          />
 
           {/* Section: Recent Alerts */}
           <View style={styles.sectionHeaderRow}>

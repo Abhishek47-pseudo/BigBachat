@@ -69,14 +69,14 @@ export default function AnomalyCard({ item, onPress }) {
           <View style={styles.metricPair}>
             <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Used:</Text>
             <Text style={[styles.actualValue, { color: theme.textPrimary }]}>
-              {item.actualDemand.toLocaleString()} <Text style={styles.unit}>MW</Text>
+              {item.actualDemand.toLocaleString()} <Text style={styles.unit}>kWh</Text>
             </Text>
           </View>
 
           <View style={styles.metricPair}>
             <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>Eco-Target:</Text>
             <Text style={[styles.expectedValue, { color: theme.textMuted }]}>
-              {item.expectedDemand.toLocaleString()} <Text style={styles.unit}>MW</Text>
+              {item.expectedDemand.toLocaleString()} <Text style={styles.unit}>kWh</Text>
             </Text>
           </View>
         </View>

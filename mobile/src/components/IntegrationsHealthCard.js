@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
 
 const STATE_COLORS = {
   HEALTHY: '#10B981',
@@ -9,15 +10,16 @@ const STATE_COLORS = {
 };
 
 export default function IntegrationsHealthCard({ health, notifications = [], onAcknowledge, onRefresh }) {
+  const { theme } = useTheme();
   const integrations = health?.integrations || [];
   const overall = health?.overall_state || 'UNAVAILABLE';
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}>
       <View style={styles.headerRow}>
         <View>
-          <Text style={styles.title}>External Integrations</Text>
-          <Text style={styles.subtitle}>Tariff, Weather & Telemetry Gateway</Text>
+          <Text style={[styles.title, { color: theme.textPrimary }]}>External Integrations</Text>
+          <Text style={[styles.subtitle, { color: theme.textMuted }]}>Tariff, Weather & Telemetry Gateway</Text>
         </View>
         <View style={[styles.badge, { borderColor: STATE_COLORS[overall] || '#94A3B8' }]}>
           <Text style={[styles.badgeText, { color: STATE_COLORS[overall] || '#94A3B8' }]}>
@@ -29,10 +31,10 @@ export default function IntegrationsHealthCard({ health, notifications = [], onA
       {integrations.map((item) => {
         const color = STATE_COLORS[item.state] || '#94A3B8';
         return (
-          <View key={item.integration_id} style={styles.row}>
+          <View key={item.integration_id} style={[styles.row, { borderTopColor: theme.cardBorder }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemName}>{item.name}</Text>
-              <Text style={styles.itemMeta}>
+              <Text style={[styles.itemName, { color: theme.textPrimary }]}>{item.name}</Text>
+              <Text style={[styles.itemMeta, { color: theme.textMuted }]}>
                 {item.category.toUpperCase()} · Refresh {item.refresh_interval_minutes}m · {item.freshness_status}
               </Text>
             </View>
@@ -42,13 +44,13 @@ export default function IntegrationsHealthCard({ health, notifications = [], onA
       })}
 
       {notifications.length > 0 && (
-        <View style={styles.notifSection}>
-          <Text style={styles.notifHeader}>Active Alerts ({notifications.length})</Text>
+        <View style={[styles.notifSection, { borderTopColor: theme.cardBorder }]}>
+          <Text style={[styles.notifHeader, { color: theme.warning }]}>Active Alerts ({notifications.length})</Text>
           {notifications.slice(0, 3).map((n) => (
-            <View key={n.notification_id} style={styles.notifRow}>
+            <View key={n.notification_id} style={[styles.notifRow, { backgroundColor: theme.cardHover }]}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.notifTitle}>{n.title}</Text>
-                <Text style={styles.notifMsg}>{n.message}</Text>
+                <Text style={[styles.notifTitle, { color: theme.textPrimary }]}>{n.title}</Text>
+                <Text style={[styles.notifMsg, { color: theme.textSecondary }]}>{n.message}</Text>
               </View>
               {!n.acknowledged && onAcknowledge && (
                 <TouchableOpacity
@@ -64,8 +66,8 @@ export default function IntegrationsHealthCard({ health, notifications = [], onA
       )}
 
       {onRefresh && (
-        <TouchableOpacity style={styles.refreshBtn} onPress={onRefresh}>
-          <Text style={styles.refreshText}>Refresh Integration Status</Text>
+        <TouchableOpacity style={[styles.refreshBtn, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]} onPress={onRefresh}>
+          <Text style={[styles.refreshText, { color: theme.accent }]}>Refresh Integration Status</Text>
         </TouchableOpacity>
       )}
     </View>

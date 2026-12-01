@@ -99,7 +99,7 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
             <View style={[styles.legendDot, { backgroundColor: theme.primary }]} />
             <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Used: </Text>
             <Text style={[styles.inlineValue, { color: theme.textPrimary }]}>
-              {selectedPoint.actual.toLocaleString()} MW
+              {selectedPoint.actual.toLocaleString()} kWh
             </Text>
           </View>
           <View style={styles.inlineMetric}>
@@ -107,7 +107,7 @@ export default function SparklineChart({ data, height = 140, onPointSelect }) {
             </View>
             <Text style={[styles.inlineLabel, { color: theme.textSecondary }]}>Eco-Goal: </Text>
             <Text style={[styles.inlineValue, { color: theme.textSecondary }]}>
-              {selectedPoint.expected.toLocaleString()} MW
+              {selectedPoint.expected.toLocaleString()} kWh
             </Text>
           </View>
         </View>
