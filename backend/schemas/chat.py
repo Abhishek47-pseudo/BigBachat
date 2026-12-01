@@ -1,6 +1,7 @@
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
 from schemas.energy import DemandTelemetryResponse
+from schemas.response_contract import StructuredAIResponse
 
 
 class Citation(BaseModel):
@@ -41,3 +42,5 @@ class ChatMessageResponse(BaseModel):
     confidenceScore: Optional[float] = None
     modelUsed: Optional[str] = None
     trace: Optional[Dict[str, Any]] = None
+    responseContract: Optional[StructuredAIResponse] = None
+    uiFormatted: Optional[Dict[str, Any]] = None

@@ -1,7 +1,10 @@
 import json
 import re
+import time
 from typing import Dict, Any, List
-from .base_agent import BaseEnergyAgent, AgentDeliberation
+from schemas.ai_tools import DemandToolInput
+from services.ai_tool_interface import AIToolInterface
+from .base_agent import AgentClaim, BaseEnergyAgent, AgentDeliberation
 
 
 class GridDispatcherAgent(BaseEnergyAgent):
@@ -33,9 +36,35 @@ class GridDispatcherAgent(BaseEnergyAgent):
         telemetry_context: Dict[str, Any],
         retrieved_docs: List[Dict[str, Any]],
     ) -> AgentDeliberation:
-        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "6,862 MW"
-        expected = telemetry_context.get("expectedDemand") or "6,850 MW"
-        dev_str = telemetry_context.get("deviation") or telemetry_context.get("deviationPercent") or "+8.3%"
+        t0 = time.perf_counter()
+        tool_failures: List[str] = []
+        is_simulated = bool(telemetry_context.get("is_simulated", False))
+
+        actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand")
+        expected = telemetry_context.get("expectedDemand")
+        dev_str = telemetry_context.get("deviation") or telemetry_context.get("deviationPercent")
+
+        if actual is None:
+            tool_res = AIToolInterface.get_live_demand(
+                DemandToolInput(meter_id=telemetry_context.get("meterId"))
+            )
+            if tool_res.status == "UNAVAILABLE":
+                tool_failures.append(tool_res.error or "Live demand unavailable")
+                actual = "6,862 MW"
+                expected = expected or "6,850 MW"
+                dev_str = dev_str or "+8.3%"
+                is_simulated = True
+            else:
+                is_simulated = is_simulated or (tool_res.status == "SIMULATED")
+                cur = tool_res.data.get("current_demand", {})
+                base = tool_res.data.get("baseline_demand", {})
+                delta = tool_res.data.get("delta", {})
+                actual = f"{cur.get('value', 6862)} {cur.get('unit', 'MW')}"
+                expected = expected or f"{base.get('value', 6850)} {base.get('unit', 'MW')}"
+                dev_str = dev_str or f"{delta.get('percent_change', 8.3):+.1f}%"
+        else:
+            expected = expected or "6,850 MW"
+            dev_str = dev_str or "+8.3%"
 
         # Numeric extraction for heuristic validation
         dev_val = 8.3
@@ -133,6 +162,7 @@ Responsibilities:
                 f"Usage difference: {dev_val:+.1f}% compared to normal eco-target.",
                 f"Community grid surge status: {'UNUSUAL SURGE (Backup generators at risk)' if reserve_breach else 'NORMAL & GREEN'}.",
                 "Grid frequency is rock-steady at 50.00 Hz, protecting home appliances.",
+                f"Telemetry condition: {'SIMULATED' if is_simulated else 'OBSERVED'}.",
             ],
             recommended_action=action,
             regulatory_citations=citations,
@@ -141,5 +171,24 @@ Responsibilities:
                 "reserve_margin_exceeded": reserve_breach,
                 "peaker_ramp_required": reserve_breach,
                 "deviation_pct": dev_val,
+                "is_simulated_context": is_simulated,
             },
+            evidence_items=self.build_evidence_items(citations),
+            claims=[
+                AgentClaim(
+                    claim=f"Demand deviation is {dev_val:+.1f}%",
+                    value=dev_val,
+                    unit="%",
+                    source_id="telemetry-service" if not tool_failures else "simulated-fallback",
+                    verified=not bool(tool_failures),
+                )
+            ],
+            is_simulated_context=is_simulated,
+            confidence_description=(
+                "Grounded in simulated telemetry fallback"
+                if is_simulated
+                else "Grounded in live telemetry and NLDC Section 2.4"
+            ),
+            latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+            tool_failures=tool_failures,
         )

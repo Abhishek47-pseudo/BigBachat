@@ -35,7 +35,7 @@ def verify_docker_compose():
     # Verify Backend Service
     assert "backend" in services, "backend service missing in docker-compose.yml"
     backend_svc = services["backend"]
-    assert backend_svc.get("build", {}).get("dockerfile") == "backend/Dockerfile", "backend must use backend/Dockerfile"
+    assert backend_svc.get("build", {}).get("dockerfile") in ("Dockerfile", "backend/Dockerfile"), "backend must use Dockerfile"
     assert "healthcheck" in backend_svc, "backend must declare healthcheck"
     assert "sqlite" in backend_svc.get("environment", {}).get("DATABASE_URL", ""), "backend must use SQLite DATABASE_URL"
     print("  [OK] Service 'backend': FastAPI runtime with zero-config SQLite persistence & healthcheck")
@@ -61,7 +61,7 @@ def verify_docker_compose():
 
 
 def verify_backend_dockerfile():
-    df_path = os.path.join(BASE_DIR, "backend", "Dockerfile")
+    df_path = os.path.join(BASE_DIR, "Dockerfile")
     print(f"\n--- Verifying Backend Dockerfile ({df_path}) ---")
     with open(df_path, "r", encoding="utf-8") as f:
         content = f.read()
@@ -69,9 +69,10 @@ def verify_backend_dockerfile():
     assert "FROM python:3.12-slim" in content, "Backend Dockerfile must use python:3.12-slim"
     assert "libgomp1" in content, "Backend Dockerfile must install libgomp1 for OpenMP/XGBoost"
     assert "curl" in content, "Backend Dockerfile must install curl for healthchecks"
+    assert "USER bigbachat" in content, "Backend Dockerfile must drop privileges to non-root user"
     assert "HEALTHCHECK" in content, "Backend Dockerfile must specify HEALTHCHECK"
     assert "uvicorn" in content, "Backend Dockerfile CMD must start uvicorn"
-    print("  [OK] Backend Dockerfile: Python 3.12 runtime, OpenMP acceleration, health check & Uvicorn startup verified")
+    print("  [OK] Backend Dockerfile: Python 3.12 runtime, non-root user, OpenMP acceleration, health check & Uvicorn startup verified")
     return True
 
 

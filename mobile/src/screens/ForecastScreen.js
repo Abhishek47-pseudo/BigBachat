@@ -12,7 +12,12 @@ import Header from '../components/Header';
 import SegmentedControl from '../components/SegmentedControl';
 import ForecastChart from '../components/ForecastChart';
 import { FORECAST_DATA, MODEL_INFO } from '../data/mockData';
-import { getForecastInsightsAI, getDemandForecast, getForecastingMetrics } from '../services/api';
+import {
+  getForecastInsightsAI,
+  getDemandForecast,
+  getForecastingMetrics,
+  getForecastExplainability,
+} from '../services/api';
 
 export default function ForecastScreen() {
   const { theme } = useTheme();
@@ -23,6 +28,7 @@ export default function ForecastScreen() {
   const [loadingInsights, setLoadingInsights] = useState(false);
   const [forecastDataset, setForecastDataset] = useState(FORECAST_DATA['24h']);
   const [modelMetrics, setModelMetrics] = useState(null);
+  const [explainData, setExplainData] = useState(null);
   const [loadingForecast, setLoadingForecast] = useState(false);
 
   const rangeOptions = [
@@ -36,9 +42,10 @@ export default function ForecastScreen() {
     async function loadForecast() {
       setLoadingForecast(true);
       try {
-        const [fcData, metricsData] = await Promise.allSettled([
+        const [fcData, metricsData, expData] = await Promise.allSettled([
           getDemandForecast(range),
           getForecastingMetrics(),
+          getForecastExplainability(range),
         ]);
         if (isMounted && fcData.status === 'fulfilled' && fcData.value?.summary) {
           setForecastDataset(fcData.value);
@@ -47,6 +54,9 @@ export default function ForecastScreen() {
         }
         if (isMounted && metricsData.status === 'fulfilled' && metricsData.value) {
           setModelMetrics(metricsData.value);
+        }
+        if (isMounted && expData.status === 'fulfilled' && expData.value) {
+          setExplainData(expData.value);
         }
       } catch (err) {
         if (isMounted) {
@@ -206,6 +216,74 @@ export default function ForecastScreen() {
             </Text>
           </View>
         </View>
+
+        {/* Phase 23: Forecast Explainability & Reliability Card */}
+        {explainData && (
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.cardBg,
+                borderColor: theme.cardBorder,
+                marginBottom: 14,
+              },
+            ]}
+          >
+            <View style={[styles.cardHeader, { marginBottom: 10 }]}>
+              <View>
+                <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+                  Forecast Drivers &amp; Reliability
+                </Text>
+                <Text style={[styles.cardSubtitle, { color: theme.textMuted }]}>
+                  {explainData.featureAttribution?.method || 'Feature Attribution'} · Reliability: {explainData.reliability?.score ?? 90}/100 ({explainData.reliability?.level || 'high'})
+                </Text>
+              </View>
+            </View>
+
+            {explainData.featureAttribution?.influenceBreakdown && (
+              <View style={{ marginBottom: 10 }}>
+                <Text style={{ fontSize: 12, color: theme.textSecondary, marginBottom: 4 }}>
+                  Historical Demand: {explainData.featureAttribution.influenceBreakdown.historicalDemandPct}% · Temporal Features: {explainData.featureAttribution.influenceBreakdown.temporalFeaturesPct}%
+                </Text>
+              </View>
+            )}
+
+            {(explainData.featureAttribution?.topDrivers || []).slice(0, 3).map((drv, idx) => (
+              <View
+                key={`${drv.feature}-${idx}`}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  paddingVertical: 4,
+                  borderBottomWidth: idx < 2 ? 0.5 : 0,
+                  borderBottomColor: theme.cardBorder,
+                }}
+              >
+                <Text style={{ fontSize: 12, color: theme.textPrimary, flex: 1 }}>
+                  {drv.label}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '700',
+                    color: drv.shapContributionMw >= 0 ? theme.warning : theme.success,
+                  }}
+                >
+                  {drv.shapContributionMw >= 0 ? '+' : ''}
+                  {drv.shapContributionMw} MW
+                </Text>
+              </View>
+            ))}
+
+            {(explainData.reliability?.warnings || []).length > 0 && (
+              <View style={{ marginTop: 8, padding: 8, borderRadius: 8, backgroundColor: theme.warningBg }}>
+                <Text style={{ fontSize: 11, color: theme.warning, fontWeight: '600' }}>
+                  Reliability Note: {explainData.reliability.warnings[0]}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {/* Collapsible Model Info Section */}
         <View

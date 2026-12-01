@@ -67,54 +67,166 @@ ENERGY_KNOWLEDGE_BASE: List[Dict[str, Any]] = [
 
 
 from services.vector_store import VectorStoreService
+from services.knowledge_registry import KnowledgeRegistry
 
-def retrieve_relevant_docs(query: str, limit: int = 3) -> List[Dict[str, Any]]:
-    """
-    Step 5.3 Deliverable:
-    Dense semantic retrieval using FAISS IndexFlatIP (cosine similarity)
-    and SentenceTransformers (all-MiniLM-L6-v2), with fallback to keyword scoring.
-    """
+
+def _doc_to_retrieval_dict(doc_obj: Any, score: float = 0.0) -> Dict[str, Any]:
+    return {
+        "id": doc_obj.doc_id,
+        "chunk_id": f"{doc_obj.doc_id}-v{doc_obj.version}",
+        "title": doc_obj.title,
+        "page": doc_obj.page,
+        "section": doc_obj.section,
+        "excerpt": doc_obj.excerpt,
+        "author": doc_obj.author,
+        "docType": doc_obj.doc_type,
+        "version": doc_obj.version,
+        "effective_from": doc_obj.effective_from,
+        "status": doc_obj.status.value,
+        "similarity": round(score, 4),
+        "score": round(score, 4),
+    }
+
+
+_STOPWORDS = {
+    "what", "is", "the", "for", "in", "on", "of", "to", "and", "or", "are",
+    "was", "were", "how", "why", "when", "where", "does", "did", "can", "will",
+    "with", "from", "that", "this", "about", "there", "their", "your", "have",
+    "has", "had", "into", "between", "after", "before", "under", "over",
+}
+
+
+def lexical_retrieve_docs(
+    query: str, limit: int = 3, active_only: bool = True
+) -> List[Dict[str, Any]]:
+    """Lexical BM25-inspired retrieval over KnowledgeRegistry documents."""
+    registry = KnowledgeRegistry.get_instance()
+    docs = (
+        registry.get_active_documents()
+        if active_only
+        else registry.list_documents(include_inactive=True)
+    )
+    tokens = [
+        t for t in re.findall(r"[a-z0-9]+", query.lower())
+        if len(t) > 1 and t not in _STOPWORDS
+    ]
+    if not tokens:
+        return [_doc_to_retrieval_dict(d, 0.0) for d in docs[:limit]]
+
+    scored: List[tuple[float, Any]] = []
+    for doc in docs:
+        score = 0.0
+        lower_q = query.lower()
+        for kw in doc.keywords:
+            if kw in lower_q:
+                score += 3.5
+        haystack = f"{doc.title} {doc.section} {doc.excerpt}".lower()
+        hay_tokens = set(re.findall(r"[a-z0-9]+", haystack))
+        for tok in tokens:
+            if tok in hay_tokens:
+                score += 1.5
+            elif tok in haystack:
+                score += 0.75
+        if score > 0:
+            scored.append((score, doc))
+
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return [_doc_to_retrieval_dict(doc, sc) for sc, doc in scored[:limit]]
+
+
+def dense_retrieve_docs(
+    query: str, limit: int = 3, active_only: bool = True
+) -> List[Dict[str, Any]]:
+    """Dense semantic retrieval using FAISS IndexFlatIP + KnowledgeRegistry filter."""
+    registry = KnowledgeRegistry.get_instance()
+    active_ids = (
+        {d.doc_id for d in registry.get_active_documents()}
+        if active_only
+        else None
+    )
+    vector_service = VectorStoreService.get_instance()
+    results = vector_service.search(query, limit=max(limit * 2, 6))
+    formatted: List[Dict[str, Any]] = []
+    seen_ids = set()
+    for r in results:
+        doc_id = r.get("parent_doc_id", r.get("id", "src-doc"))
+        if active_ids is not None and doc_id not in active_ids:
+            continue
+        if doc_id in seen_ids:
+            continue
+        seen_ids.add(doc_id)
+        formatted.append({
+            "id": doc_id,
+            "chunk_id": r.get("id"),
+            "title": r.get("title", "Energy Regulation"),
+            "page": r.get("page", 1),
+            "section": r.get("section", "General"),
+            "excerpt": r.get("text", r.get("excerpt", "")),
+            "author": r.get("author", "Central Regulatory Authority"),
+            "docType": r.get("docType", "Technical Code"),
+            "similarity": r.get("similarity", 0.0),
+            "score": r.get("score", 0.0),
+        })
+        if len(formatted) >= limit:
+            break
+    return formatted
+
+
+def hybrid_retrieve_docs(
+    query: str, limit: int = 3, active_only: bool = True
+) -> List[Dict[str, Any]]:
+    """Hybrid Reciprocal Rank Fusion (RRF) combining dense and lexical retrieval."""
+    lex_results = lexical_retrieve_docs(query, limit=limit * 2, active_only=active_only)
     try:
-        vector_service = VectorStoreService.get_instance()
-        results = vector_service.search(query, limit=limit)
-        if results:
-            formatted = []
-            for r in results:
-                formatted.append({
-                    "id": r.get("parent_doc_id", r.get("id", "src-doc")),
-                    "chunk_id": r.get("id"),
-                    "title": r.get("title", "Energy Regulation"),
-                    "page": r.get("page", 1),
-                    "section": r.get("section", "General"),
-                    "excerpt": r.get("text", r.get("excerpt", "")),
-                    "author": r.get("author", "Central Regulatory Authority"),
-                    "docType": r.get("docType", "Technical Code"),
-                    "similarity": r.get("similarity", 0.0),
-                    "score": r.get("score", 0.0),
-                })
-            return formatted
-    except Exception as e:
-        print(f"[RAG] Vector store retrieval notice: {e}, falling back to keyword matcher.")
+        dense_results = dense_retrieve_docs(query, limit=limit * 2, active_only=active_only)
+    except Exception:
+        dense_results = []
 
-    # Fallback keyword scorer across static knowledge base
-    normalized = query.lower()
-    scored = []
-    for doc in ENERGY_KNOWLEDGE_BASE:
-        score = 0
-        for kw in doc.get("keywords", []):
-            if kw in normalized:
-                score += 3
-        title_words = f"{doc.get('title', '')} {doc.get('section', '')}".lower().split()
-        for word in title_words:
-            if len(word) > 3 and word in normalized:
-                score += 2
-        scored.append((score, doc))
+    rrf_scores: Dict[str, float] = {}
+    doc_map: Dict[str, Dict[str, Any]] = {}
+    k = 60.0
 
-    scored.sort(key=lambda x: x[0], reverse=True)
-    matches = [doc for score, doc in scored if score > 0]
-    if matches:
-        return matches[:limit]
-    return [doc for _, doc in scored[:2]]
+    for rank, item in enumerate(dense_results, start=1):
+        did = item["id"]
+        rrf_scores[did] = rrf_scores.get(did, 0.0) + 1.0 / (k + rank)
+        doc_map[did] = item
+
+    for rank, item in enumerate(lex_results, start=1):
+        did = item["id"]
+        rrf_scores[did] = rrf_scores.get(did, 0.0) + 1.2 / (k + rank)
+        if did not in doc_map:
+            doc_map[did] = item
+
+    ranked = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)
+    fused: List[Dict[str, Any]] = []
+    for did, score in ranked[:limit]:
+        entry = dict(doc_map[did])
+        entry["score"] = round(score, 6)
+        fused.append(entry)
+    return fused
+
+
+def retrieve_relevant_docs(
+    query: str, limit: int = 3, mode: Optional[str] = None
+) -> List[Dict[str, Any]]:
+    """Retrieve active regulatory documents using configured mode (hybrid/dense/lexical)."""
+    selected_mode = (mode or os.getenv("RAG_RETRIEVAL_MODE", "hybrid")).lower()
+    if selected_mode == "lexical":
+        return lexical_retrieve_docs(query, limit=limit, active_only=True)
+    if selected_mode == "dense":
+        try:
+            res = dense_retrieve_docs(query, limit=limit, active_only=True)
+            if res:
+                return res
+        except Exception as e:
+            print(f"[RAG] Vector store retrieval notice: {e}, falling back to lexical.")
+        return lexical_retrieve_docs(query, limit=limit, active_only=True)
+
+    # Default: hybrid RRF
+    results = hybrid_retrieve_docs(query, limit=limit, active_only=True)
+    if results:
+        return results
+    return lexical_retrieve_docs(query, limit=limit, active_only=True)
 
 
 def get_rag_health_status() -> Dict[str, Any]:
@@ -285,6 +397,8 @@ LIVE TELEMETRY CONTEXT:
     candidate_models = [preferred_model, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
 
     try:
+        if os.getenv("AI_DISABLE_LIVE_LLM", "false").lower() == "true":
+            raise RuntimeError("Live LLM disabled via AI_DISABLE_LIVE_LLM")
         client = get_groq_client()
         content = None
         used_model = preferred_model
@@ -363,10 +477,49 @@ LIVE TELEMETRY CONTEXT:
 
     except Exception as e:
         print(f"[RAG Error]: {e}")
-        top_doc = relevant_docs[0] if relevant_docs else ENERGY_KNOWLEDGE_BASE[0]
+        top_doc = relevant_docs[0] if relevant_docs else None
+        q_tokens = [
+            t for t in re.findall(r"[a-z0-9]+", query.lower())
+            if len(t) >= 3 and t not in _STOPWORDS
+        ]
+        if top_doc and q_tokens:
+            doc_blob = f"{top_doc.get('title', '')} {top_doc.get('section', '')} {top_doc.get('excerpt', '')}".lower()
+            matched_tokens = sum(1 for t in q_tokens if t in doc_blob)
+            match_ratio = matched_tokens / len(q_tokens)
+        else:
+            matched_tokens = 0
+            match_ratio = 0.0
+
+        if not top_doc or (matched_tokens < 2 and match_ratio < 0.35):
+            refusal_msg = (
+                "I do not have sufficient verified evidence in the BigBachat regulatory "
+                "knowledge base to answer this question reliably."
+            )
+            return {
+                "reply": refusal_msg,
+                "text": refusal_msg,
+                "sources": [],
+                "isInsufficient": True,
+                "suggestedFollowUps": [
+                    "What causes peak electricity demand?",
+                    "What are the smart meter voltage and power factor limits?",
+                ],
+                "liveContext": {
+                    "currentDemand": str(current_demand),
+                    "expectedDemand": str(expected_demand),
+                    "deviation": str(deviation),
+                },
+                "modelUsed": "local-fallback",
+            }
+
+        grounded_reply = (
+            f"Based on **{top_doc['title']}** ({top_doc['section']}) [{top_doc['id']}]: "
+            f"{top_doc['excerpt']} "
+            f"(Current telemetry context: {current_demand} vs {expected_demand}, {deviation})."
+        )
         return {
-            "reply": f"Real-time telemetry reflects a **{deviation}** demand deviation ({current_demand} vs {expected_demand} baseline). Based on {top_doc['title']} ({top_doc['section']}), primary factors include deferred industrial load shedding and thermal saturation during cooling hours.",
-            "text": f"Real-time telemetry reflects a **{deviation}** demand deviation ({current_demand} vs {expected_demand} baseline). Based on {top_doc['title']} ({top_doc['section']}), primary factors include deferred industrial load shedding and thermal saturation during cooling hours.",
+            "reply": grounded_reply,
+            "text": grounded_reply,
             "sources": [top_doc["id"]],
             "isInsufficient": False,
             "suggestedFollowUps": [

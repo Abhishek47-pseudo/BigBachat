@@ -30,6 +30,12 @@ COPY backend/ /app/backend/
 COPY data/ /app/data/
 COPY knowledge_base/ /app/knowledge_base/
 
+# Run as non-root user for container security hardening
+RUN useradd --create-home --shell /bin/bash bigbachat && \
+    mkdir -p /app/backend/data /app/data/backups && \
+    chown -R bigbachat:bigbachat /app
+USER bigbachat
+
 WORKDIR /app/backend
 
 EXPOSE 3000

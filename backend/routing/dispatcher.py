@@ -5,6 +5,15 @@ from routing.classifier import classify_intent, Intent
 from services.telemetry import TelemetryService, calculate_demand_delta
 from services.tariff_service import TariffService, OFFICIAL_TARIFF_CHUNKS
 from validation.response_validator import validate_and_sanitize_response
+from validation.ai_response_validator import validate_structured_response
+from services.response_formatter import ResponseFormatter
+from services.knowledge_registry import KnowledgeRegistry
+from schemas.response_contract import (
+    EvidenceReference,
+    ResponseStatus,
+    SourceType,
+    StructuredAIResponse,
+)
 from observability.tracing import RequestTrace
 
 
@@ -66,6 +75,62 @@ class RequestDispatcher:
     - Zero unsupported consensus percentages.
     - Full request-level tracing and observability.
     """
+
+    @classmethod
+    def _build_contract(
+        cls,
+        req_id: str,
+        reply_text: str,
+        citations: List[Citation],
+        source_type: SourceType,
+        status: ResponseStatus,
+        freshness_ts: Optional[str] = None,
+    ) -> tuple[StructuredAIResponse, Dict[str, Any]]:
+        registry = KnowledgeRegistry.get_instance()
+        evidence_refs: List[EvidenceReference] = []
+        retrieved_docs: List[Dict[str, Any]] = []
+        for cit in citations:
+            reg_doc = registry.get_document(cit.id)
+            is_curr = True
+            auth_level = "REGULATORY"
+            eff_from = None
+            if reg_doc:
+                check = registry.check_applicability(cit.id)
+                is_curr = check.is_current
+                auth_level = reg_doc.authority_level.value
+                eff_from = reg_doc.effective_from
+            evidence_refs.append(
+                EvidenceReference(
+                    doc_id=cit.id,
+                    title=cit.title,
+                    section=cit.section,
+                    excerpt=cit.excerpt,
+                    authority_level=auth_level,
+                    effective_from=eff_from,
+                    is_current=is_curr,
+                )
+            )
+            retrieved_docs.append({"id": cit.id, "excerpt": cit.excerpt or ""})
+
+        contract_kwargs: Dict[str, Any] = {
+            "request_id": req_id,
+            "answer_text": reply_text,
+            "evidence_references": evidence_refs,
+            "source_type": source_type,
+            "response_status": status,
+        }
+        if freshness_ts:
+            contract_kwargs["data_freshness_timestamp"] = freshness_ts
+
+        contract = StructuredAIResponse(**contract_kwargs)
+        validated = validate_structured_response(
+            contract,
+            authoritative_facts=[],
+            retrieved_docs=retrieved_docs,
+            strict=False,
+        )
+        ui_payload = ResponseFormatter.format_for_ui(validated)
+        return validated, ui_payload
 
     @classmethod
     def dispatch_request(cls, req: ChatMessageRequest) -> ChatMessageResponse:
@@ -245,6 +310,14 @@ class RequestDispatcher:
                 )
                 trace.record_citations(tod_eval["citations"])
                 trace_dict = trace.finish("SUCCESS")
+                citations_objs = build_citation_objects(tod_eval["citations"])
+                contract, ui_formatted = cls._build_contract(
+                    req_id=trace.request_id,
+                    reply_text=tod_eval["explanation"],
+                    citations=citations_objs,
+                    source_type=SourceType.DETERMINISTIC_BILLING,
+                    status=ResponseStatus.VERIFIED,
+                )
                 return ChatMessageResponse(
                     requestId=trace.request_id,
                     intent=intent.value,
@@ -253,13 +326,15 @@ class RequestDispatcher:
                     telemetry=None,
                     liveContext=None,
                     sources=tod_eval["citations"],
-                    citations=build_citation_objects(tod_eval["citations"]),
+                    citations=citations_objs,
                     suggestedFollowUps=[
                         "How can commercial consumers avoid the ToD surcharge?",
                         "What is my residential slab rate?",
                     ],
                     modelUsed="tariff-verifier",
                     trace=trace_dict,
+                    responseContract=contract,
+                    uiFormatted=ui_formatted,
                 )
 
             # Bill savings advice (e.g. "How to save on a ₹150 bill?")
@@ -271,6 +346,18 @@ class RequestDispatcher:
             )
             trace.record_citations(advice_eval.citations)
             trace_dict = trace.finish("SUCCESS")
+            citations_objs = build_citation_objects(advice_eval.citations)
+            contract, ui_formatted = cls._build_contract(
+                req_id=trace.request_id,
+                reply_text=advice_eval.advice_text,
+                citations=citations_objs,
+                source_type=SourceType.DETERMINISTIC_BILLING,
+                status=(
+                    ResponseStatus.UNAVAILABLE
+                    if advice_eval.requires_more_context
+                    else ResponseStatus.VERIFIED
+                ),
+            )
             return ChatMessageResponse(
                 requestId=trace.request_id,
                 intent=intent.value,
@@ -279,7 +366,7 @@ class RequestDispatcher:
                 telemetry=None,
                 liveContext=None,
                 sources=advice_eval.citations,
-                citations=build_citation_objects(advice_eval.citations),
+                citations=citations_objs,
                 requiresContext=advice_eval.requires_more_context,
                 missingContextFields=advice_eval.missing_fields,
                 suggestedFollowUps=[
@@ -288,6 +375,8 @@ class RequestDispatcher:
                 ],
                 modelUsed="tariff-verifier",
                 trace=trace_dict,
+                responseContract=contract,
+                uiFormatted=ui_formatted,
             )
 
         # 6. METER SAFETY & POWER QUALITY
@@ -336,6 +425,24 @@ class RequestDispatcher:
         reply_str = rag_res.get("reply") or rag_res.get("text") or "Information on grid reserve protocols."
         sanitized_reply = validate_and_sanitize_response(reply_str, sources_list, True)
 
+        citations_objs = build_citation_objects(sources_list)
+        status = (
+            ResponseStatus.UNAVAILABLE
+            if rag_res.get("isInsufficient")
+            else (
+                ResponseStatus.SIMULATED
+                if telemetry_resp and getattr(telemetry_resp.current_demand, "is_simulated", False)
+                else ResponseStatus.VERIFIED
+            )
+        )
+        contract, ui_formatted = cls._build_contract(
+            req_id=trace.request_id,
+            reply_text=sanitized_reply,
+            citations=citations_objs,
+            source_type=SourceType.RAG_KNOWLEDGE,
+            status=status,
+        )
+
         return ChatMessageResponse(
             requestId=trace.request_id,
             intent=intent.value,
@@ -344,7 +451,7 @@ class RequestDispatcher:
             telemetry=telemetry_resp,
             liveContext=rag_res.get("liveContext") or legacy_context,
             sources=sources_list,
-            citations=build_citation_objects(sources_list),
+            citations=citations_objs,
             isInsufficient=rag_res.get("isInsufficient", False),
             suggestedFollowUps=rag_res.get("suggestedFollowUps", [
                 "What is current demand?",
@@ -352,4 +459,6 @@ class RequestDispatcher:
             ]),
             modelUsed=rag_res.get("modelUsed", "local-fallback"),
             trace=trace_dict,
+            responseContract=contract,
+            uiFormatted=ui_formatted,
         )

@@ -1,0 +1,103 @@
+{
+  "generated_at": "2026-12-01T14:52:23.400429+00:00",
+  "rag_evaluation": {
+    "total_queries": 31,
+    "category_counts": {
+      "ambiguous_incomplete": 4,
+      "clarification_required": 3,
+      "conflicting_documents": 3,
+      "direct_factual": 8,
+      "outdated_stale_sources": 3,
+      "paraphrased": 6,
+      "unanswerable": 4
+    },
+    "retrieval_comparison": {
+      "lexical": {
+        "mode": "lexical",
+        "total_answerable_queries": 20,
+        "hit_rate_at_1": 0.95,
+        "hit_rate_at_3": 1.0,
+        "mrr": 0.975,
+        "superseded_avoidance_rate": 1.0,
+        "avg_latency_ms": 0.11,
+        "p95_latency_ms": 0.14
+      },
+      "dense": {
+        "mode": "dense",
+        "total_answerable_queries": 20,
+        "hit_rate_at_1": 0.95,
+        "hit_rate_at_3": 1.0,
+        "mrr": 0.975,
+        "superseded_avoidance_rate": 1.0,
+        "avg_latency_ms": 201.81,
+        "p95_latency_ms": 205.84
+      },
+      "hybrid": {
+        "mode": "hybrid",
+        "total_answerable_queries": 20,
+        "hit_rate_at_1": 0.9,
+        "hit_rate_at_3": 1.0,
+        "mrr": 0.95,
+        "superseded_avoidance_rate": 1.0,
+        "avg_latency_ms": 14.11,
+        "p95_latency_ms": 16.98
+      }
+    },
+    "end_to_end_metrics": {
+      "answer_faithfulness": 0.7042,
+      "citation_correctness": 0.8,
+      "refusal_accuracy": 1.0,
+      "clarification_accuracy": 0.8571,
+      "avg_e2e_latency_ms": 4.05,
+      "p95_e2e_latency_ms": 14.13
+    }
+  },
+  "multi_agent_evaluation": {
+    "total_scenarios": 4,
+    "panel_vs_baselines": {
+      "multi_agent_panel": {
+        "avg_evidence_verified_score": 97.5,
+        "citation_hit_rate": 1.0,
+        "human_review_accuracy": 1.0,
+        "disagreements_reported": 1,
+        "avg_latency_ms": 316.53
+      },
+      "single_agent_auto": {
+        "avg_evidence_verified_score": 100.0,
+        "citation_hit_rate": 0.75,
+        "avg_latency_ms": 0.16
+      },
+      "deterministic_baseline": {
+        "avg_latency_ms": 0.09,
+        "numerical_accuracy": 1.0
+      }
+    },
+    "per_agent_reliability": {
+      "agent_dispatcher": {
+        "runs": 4,
+        "tool_failure_rate": 0.25,
+        "avg_latency_ms": 0.08,
+        "avg_evidence_items": 1.75
+      },
+      "agent_tamper": {
+        "runs": 4,
+        "tool_failure_rate": 0.0,
+        "avg_latency_ms": 0.04,
+        "avg_evidence_items": 1.25
+      },
+      "agent_economist": {
+        "runs": 4,
+        "tool_failure_rate": 0.0,
+        "avg_latency_ms": 0.5,
+        "avg_evidence_items": 1.0
+      },
+      "agent_forecaster": {
+        "runs": 4,
+        "tool_failure_rate": 0.0,
+        "avg_latency_ms": 315.69,
+        "avg_evidence_items": 1.0
+      }
+    }
+  },
+  "knowledge_base_documents": 7
+}

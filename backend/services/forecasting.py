@@ -300,7 +300,14 @@ def get_forecast_dataset(range_val: str = "24h") -> Dict[str, Any]:
     }
 
 def get_model_evaluation_metrics() -> Dict[str, Any]:
-    """Retrieve verified evaluation metrics comparing naive baseline vs XGBoost demand forecaster."""
+    """Retrieve verified evaluation metrics comparing naive baseline vs XGBoost demand forecaster and active model registry."""
+    try:
+        from services.forecasting_validation.model_registry import ForecastingModelRegistry
+        registry = ForecastingModelRegistry()
+        prod_model = registry.get_production_model()
+    except Exception:
+        prod_model = None
+
     bundle = get_forecaster_bundle()
     if bundle and "metrics" in bundle:
         metrics = bundle["metrics"]
@@ -333,7 +340,8 @@ def get_model_evaluation_metrics() -> Dict[str, Any]:
             "performance_gain": f"+{metrics.get('gain_mae_pct', 13.17)}% MAE reduction over Lag-24 Naive Baseline (+{metrics.get('gain_rmse_pct', 14.30)}% RMSE)",
             "last_trained": bundle.get("last_trained", "2026-10-08T18:00:00Z"),
             "train_samples": bundle.get("train_samples", 4569),
-            "test_samples": bundle.get("test_samples", 1143)
+            "test_samples": bundle.get("test_samples", 1143),
+            "active_production_model": prod_model,
         }
 
     # Fallback to recorded metrics
@@ -360,6 +368,7 @@ def get_model_evaluation_metrics() -> Dict[str, Any]:
         },
         "performance_gain": "+13.17% MAE reduction over naive baseline (+14.30% RMSE)",
         "last_trained": "2026-10-08T18:00:00Z",
+        "active_production_model": prod_model,
     }
 
 def generate_forecast_insights_ai(range_val: str, summary: Dict[str, Any]) -> Dict[str, Any]:

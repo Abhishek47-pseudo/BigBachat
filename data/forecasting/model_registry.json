@@ -1,0 +1,223 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-01T23:41:21.108167",
+  "active_production_version": "v1.2.0-calibrated",
+  "previous_production_version": "v1.0.0-xgb",
+  "models": [
+    {
+      "version": "v1.0.0-xgb",
+      "name": "XGBoost Quantile Forecaster Baseline",
+      "architecture": "Extreme Gradient Boosting (Quantile Loss)",
+      "status": "VALIDATED",
+      "dataset_version": "v1.0.0-canonical-ceew",
+      "hyperparameters": {
+        "n_estimators": 300,
+        "learning_rate": 0.03,
+        "max_depth": 6,
+        "subsample": 0.85
+      },
+      "metrics": {
+        "mae": 389.54,
+        "rmse": 559.7,
+        "mape": 11.0,
+        "picp_90": 97.55,
+        "mpiw_mw": 1420.0
+      },
+      "created_at": "2026-10-08T18:00:00Z",
+      "promoted_at": "2026-12-01T23:41:21.096413"
+    },
+    {
+      "version": "v1.1.0-lgb",
+      "name": "LightGBM Quantile Forecaster",
+      "architecture": "Gradient Boosted Decision Trees (Quantile)",
+      "status": "VALIDATED",
+      "dataset_version": "v1.0.0-canonical-ceew",
+      "hyperparameters": {
+        "n_estimators": 250,
+        "learning_rate": 0.05,
+        "num_leaves": 31
+      },
+      "metrics": {
+        "mae": 394.2,
+        "rmse": 564.8,
+        "mape": 11.2,
+        "picp_90": 96.8,
+        "mpiw_mw": 1390.0
+      },
+      "created_at": "2026-12-01T01:00:00Z",
+      "promoted_at": null
+    },
+    {
+      "version": "v1.2.0-calibrated",
+      "name": "Calibrated XGBoost Quantile Regressor",
+      "architecture": "Quantile XGBoost + Split Conformal Calibration",
+      "status": "PRODUCTION",
+      "dataset_version": "v1.0.0-canonical-ceew",
+      "hyperparameters": {
+        "n_estimators": 300,
+        "learning_rate": 0.03,
+        "max_depth": 6,
+        "calibration": "conformal_quantile_adjustment"
+      },
+      "metrics": {
+        "mae": 389.54,
+        "rmse": 559.7,
+        "mape": 11.0,
+        "picp_90": 98.1,
+        "mpiw_mw": 1450.0,
+        "winkler_score": 1580.0
+      },
+      "created_at": "2026-12-01T01:30:00Z",
+      "promoted_at": "2026-12-01T23:41:21.108167"
+    }
+  ],
+  "rollback_audit_log": [
+    {
+      "timestamp": "2026-12-01T01:58:43.963044",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Drift test"
+    },
+    {
+      "timestamp": "2026-12-01T02:02:04.195747",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T02:02:05.336545",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T02:02:42.862820",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T02:02:44.078799",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T02:03:07.903711",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T02:03:09.095709",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T20:22:36.588761",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T20:22:37.925837",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T20:24:59.113181",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T20:25:00.229009",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T20:30:16.396441",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T20:30:18.144785",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T23:27:05.824166",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T23:27:06.959024",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T23:32:02.550131",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T23:32:03.871119",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T23:40:01.438754",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T23:40:02.819950",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    },
+    {
+      "timestamp": "2026-12-01T23:41:19.982796",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Test rollback verification"
+    },
+    {
+      "timestamp": "2026-12-01T23:41:21.096413",
+      "action": "ROLLBACK",
+      "rolled_back_from": "v1.2.0-calibrated",
+      "restored_version": "v1.0.0-xgb",
+      "reason": "Testing API rollback"
+    }
+  ]
+}

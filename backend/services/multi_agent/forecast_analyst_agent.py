@@ -1,7 +1,10 @@
 import json
 import re
+import time
 from typing import Dict, Any, List
-from .base_agent import BaseEnergyAgent, AgentDeliberation
+from schemas.ai_tools import ForecastToolInput
+from services.ai_tool_interface import AIToolInterface
+from .base_agent import AgentClaim, BaseEnergyAgent, AgentDeliberation
 
 
 class ForecastAnalystAgent(BaseEnergyAgent):
@@ -34,8 +37,19 @@ class ForecastAnalystAgent(BaseEnergyAgent):
         telemetry_context: Dict[str, Any],
         retrieved_docs: List[Dict[str, Any]],
     ) -> AgentDeliberation:
+        t0 = time.perf_counter()
+        tool_failures: List[str] = []
         actual = telemetry_context.get("actualDemand") or telemetry_context.get("currentDemand") or "6,862 MW"
-        expected = telemetry_context.get("expectedDemand") or "6,850 MW"
+        expected = telemetry_context.get("expectedDemand")
+        if expected is None:
+            fc_res = AIToolInterface.get_demand_forecast(ForecastToolInput(horizon="24h"))
+            if fc_res.status != "UNAVAILABLE":
+                avg_mw = fc_res.data.get("summary", {}).get("averageMW", 6850)
+                expected = f"{avg_mw} MW"
+            else:
+                tool_failures.append(fc_res.error or "Forecast tool unavailable")
+                expected = "6,850 MW"
+
         z_raw = telemetry_context.get("zScore")
         z_score = float(z_raw) if z_raw is not None else 3.2
 
@@ -55,7 +69,11 @@ class ForecastAnalystAgent(BaseEnergyAgent):
             act_num = float(str(actual).replace("MW", "").replace(",", "").strip())
             is_upper_breached = act_num > float(upper_bound)
         except Exception:
+            act_num = 6862.0
             is_upper_breached = True
+
+        ood_detected = abs(z_score) > 3.5 or act_num < 500.0 or act_num > 15000.0
+        interval_width = round(float(upper_bound) - float(lower_bound if lower_bound is not None else float(upper_bound) * 0.85), 2)
 
         system_prompt = f"""You are the Future Usage & Trend Planner in the BigBachat System.
 Your mission is to help everyday people anticipate tomorrow's electricity trends, plan high-power chores during cheap green hours, and avoid peak bill surprises.
@@ -135,6 +153,11 @@ Responsibilities:
                 "Ideal balance between solar generation hours and everyday usage.",
             ]
 
+        if ood_detected:
+            findings.append(
+                f"Out-of-distribution input flagged (|z|={abs(z_score):.2f}, observed={act_num:.1f} MW); forecast uncertainty interval widened."
+            )
+
         return AgentDeliberation(
             agent_id=self.agent_id,
             agent_name=self.name,
@@ -143,10 +166,29 @@ Responsibilities:
             key_findings=findings,
             recommended_action=action,
             regulatory_citations=["src-1"],
-            confidence=0.93,
+            confidence=0.82 if ood_detected else 0.93,
             metrics_evaluated={
                 "upper_quantile_breached": is_upper_breached,
                 "z_score": z_score,
-                "confidence_interval_width": 2687.26,
+                "confidence_interval_width": interval_width,
+                "ood_detected": ood_detected,
+                "observed_mw": act_num,
             },
+            evidence_items=self.build_evidence_items(["src-1"]),
+            claims=[
+                AgentClaim(
+                    claim=f"Observed demand {act_num:.1f} MW vs upper bound {float(upper_bound):.1f} MW",
+                    value=act_num,
+                    unit="MW",
+                    source_id="xgboost-forecaster",
+                    verified=not bool(tool_failures),
+                )
+            ],
+            confidence_description=(
+                "Reduced confidence due to out-of-distribution demand input"
+                if ood_detected
+                else "Calibrated 90% quantile prediction interval from forecasting service"
+            ),
+            latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+            tool_failures=tool_failures,
         )

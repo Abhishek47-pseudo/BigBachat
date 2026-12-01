@@ -9,6 +9,7 @@ from .grid_dispatcher_agent import GridDispatcherAgent
 from .revenue_tamper_agent import RevenueTamperAgent
 from .regulatory_economist_agent import RegulatoryEconomistAgent
 from .forecast_analyst_agent import ForecastAnalystAgent
+from services.knowledge_registry import KnowledgeRegistry
 
 
 class MultiAgentConsensusResponse(BaseModel):
@@ -22,6 +23,16 @@ class MultiAgentConsensusResponse(BaseModel):
     action_plan: List[str]
     live_context: Dict[str, Any]
     mode: str
+    # Phase 21 Steps 21.5 & 21.6 additions
+    evidence_verified_score: float = 0.0
+    consensus_is_not_proof: bool = True
+    evidence_validation_passed: bool = True
+    disagreements: List[Dict[str, Any]] = Field(default_factory=list)
+    requires_human_review: bool = False
+    abstained: bool = False
+    abstention_reason: Optional[str] = None
+    agent_metrics: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    is_simulated_context: bool = False
 
 
 class EnergySupervisorOrchestrator:
@@ -115,6 +126,46 @@ class EnergySupervisorOrchestrator:
         # Synthesize consensus
         return self._synthesize_consensus(query, deliberations, telemetry, mode)
 
+    @staticmethod
+    def _detect_disagreements(deliberations: List[AgentDeliberation]) -> List[Dict[str, Any]]:
+        """Identify explicit disagreements across specialist agents rather than hiding them."""
+        disagreements: List[Dict[str, Any]] = []
+        if len(deliberations) < 2:
+            return disagreements
+
+        by_id = {d.agent_id: d for d in deliberations}
+        disp = by_id.get("agent_dispatcher")
+        fc = by_id.get("agent_forecaster")
+        if disp and fc:
+            reserve_breach = bool(disp.metrics_evaluated.get("reserve_margin_exceeded"))
+            upper_breach = bool(fc.metrics_evaluated.get("upper_quantile_breached"))
+            if reserve_breach != upper_breach:
+                disagreements.append({
+                    "topic": "demand_severity_assessment",
+                    "agents": ["agent_dispatcher", "agent_forecaster"],
+                    "details": (
+                        f"Dispatcher reserve_margin_exceeded={reserve_breach} vs "
+                        f"Forecaster upper_quantile_breached={upper_breach}."
+                    ),
+                })
+
+        tamper = by_id.get("agent_tamper")
+        if tamper and tamper.requires_human_review:
+            disagreements.append({
+                "topic": "meter_integrity_requires_inspection",
+                "agents": ["agent_tamper"],
+                "details": "Tamper investigator flagged suspected anomaly requiring human field review.",
+            })
+
+        confs = [d.confidence for d in deliberations]
+        if max(confs) - min(confs) > 0.15:
+            disagreements.append({
+                "topic": "confidence_divergence",
+                "agents": [d.agent_id for d in deliberations],
+                "details": f"Confidence spread of {max(confs) - min(confs):.2f} across panel.",
+            })
+        return disagreements
+
     def _synthesize_consensus(
         self,
         query: str,
@@ -122,28 +173,64 @@ class EnergySupervisorOrchestrator:
         telemetry: Dict[str, Any],
         requested_mode: str,
     ) -> MultiAgentConsensusResponse:
-        """Synthesize deliberations into an executive directive and action plan."""
-        # Aggregate unique citations
-        all_citations = []
+        """Synthesize deliberations into an evidence-validated directive."""
+        registry = KnowledgeRegistry.get_instance()
+
+        # Aggregate unique citations and validate against KnowledgeRegistry
+        all_citations: List[str] = []
+        valid_evidence_count = 0
+        total_claims = 0
+        verified_claims = 0
+
         for d in deliberations:
             for cit in d.regulatory_citations:
                 if cit not in all_citations:
                     all_citations.append(cit)
+            for ev in d.evidence_items:
+                if ev.is_current and registry.check_applicability(ev.doc_id).is_current:
+                    valid_evidence_count += 1
+            for cl in d.claims:
+                total_claims += 1
+                if cl.verified:
+                    verified_claims += 1
 
-        # Calculate average confidence
         avg_conf = round(sum(d.confidence for d in deliberations) / len(deliberations), 2)
-
-        # Derive consensus score based on confidence and agreement
         agreement_factor = 0.95 if len(deliberations) > 1 else 0.90
         consensus_score = round(avg_conf * agreement_factor * 100.0, 1)
 
-        # Compile prioritized action plan
+        # Evidence score is strictly separate from consensus score
+        ev_ratio = valid_evidence_count / max(len(deliberations), 1)
+        claim_ratio = (verified_claims / total_claims) if total_claims > 0 else 1.0
+        evidence_verified_score = round(min(1.0, (0.6 * min(ev_ratio, 1.0)) + (0.4 * claim_ratio)) * 100.0, 1)
+        evidence_validation_passed = valid_evidence_count >= len(deliberations) and claim_ratio >= 0.5
+
+        disagreements = self._detect_disagreements(deliberations)
+        requires_human_review = any(d.requires_human_review for d in deliberations)
+        abstained = all(d.abstained for d in deliberations)
+        abstention_reason = (
+            "; ".join(d.abstention_reason for d in deliberations if d.abstention_reason)
+            if abstained
+            else None
+        )
+        is_simulated = any(d.is_simulated_context for d in deliberations)
+
+        agent_metrics = {
+            d.agent_id: {
+                "latency_ms": d.latency_ms,
+                "tool_failures": d.tool_failures,
+                "evidence_count": len(d.evidence_items),
+                "claims_verified": sum(1 for c in d.claims if c.verified),
+                "abstained": d.abstained,
+                "requires_human_review": d.requires_human_review,
+            }
+            for d in deliberations
+        }
+
         action_plan = []
         for d in deliberations:
             if d.recommended_action and d.recommended_action not in action_plan:
                 action_plan.append(f"**[{d.agent_name}]**: {d.recommended_action}")
 
-        # If only 1 agent participated
         if len(deliberations) == 1:
             d = deliberations[0]
             directive = (
@@ -163,22 +250,36 @@ class EnergySupervisorOrchestrator:
                 action_plan=[d.recommended_action],
                 live_context=telemetry,
                 mode=requested_mode,
+                evidence_verified_score=evidence_verified_score,
+                consensus_is_not_proof=True,
+                evidence_validation_passed=evidence_validation_passed,
+                disagreements=disagreements,
+                requires_human_review=requires_human_review,
+                abstained=abstained,
+                abstention_reason=abstention_reason,
+                agent_metrics=agent_metrics,
+                is_simulated_context=is_simulated,
             )
 
-        # Multi-Agent Panel Synthesis
         participating_metadata = [
             self.agents_map[d.agent_id].get_metadata() for d in deliberations
         ]
-
         summary_points = "\n".join(
             [f"- **{d.agent_name}**: {d.perspective[:220]}..." for d in deliberations]
         )
+        disagreement_block = ""
+        if disagreements:
+            disagreement_block = "\n\n#### ⚠️ Panel Disagreements & Review Flags\n" + "\n".join(
+                [f"- **{dg['topic']}**: {dg['details']}" for dg in disagreements]
+            )
 
         directive_text = (
             f"### 🤝 BigBachat Advisory Panel (Evidence-Backed Synthesis)\n\n"
             f"The **BigBachat Advisory Panel** ({len(deliberations)} energy & finance specialists) "
-            f"has reviewed your inquiry across grid telemetry, statutory codes, and economic impacts:\n\n"
-            f"{summary_points}\n\n"
+            f"has reviewed your inquiry across grid telemetry, statutory codes, and economic impacts"
+            f"{' *(Simulated Context)*' if is_simulated else ''}:\n\n"
+            f"{summary_points}"
+            f"{disagreement_block}\n\n"
             f"#### 🌱 Action Plan\n"
             + "\n".join([f"1. {a}" for a in action_plan])
             + f"\n\n**Official Energy Filings Consulted**: {', '.join(f'[{c}]' for c in all_citations)}"
@@ -195,6 +296,15 @@ class EnergySupervisorOrchestrator:
             action_plan=action_plan,
             live_context=telemetry,
             mode=requested_mode,
+            evidence_verified_score=evidence_verified_score,
+            consensus_is_not_proof=True,
+            evidence_validation_passed=evidence_validation_passed,
+            disagreements=disagreements,
+            requires_human_review=requires_human_review,
+            abstained=abstained,
+            abstention_reason=abstention_reason,
+            agent_metrics=agent_metrics,
+            is_simulated_context=is_simulated,
         )
 
     def collaborative_anomaly_rca(self, anomaly_data: Dict[str, Any]) -> MultiAgentConsensusResponse:

@@ -60,13 +60,25 @@ venv.bak/
 *.sqlite
 *.sqlite3
 *.db
+*.db-wal
+*.db-shm
 *.dump
+*.bak
+data/backups/
 
 # Data Pipeline & Raw Ingestion Snapshots
 data/snapshots/
 *.snapshot
 data/calculations/audit_log.json
 data/forecasting/performance_history.json
+data/forecasting/drift_history.json
+data/evaluation/eval_history.json
+data/evaluation/reviewed_feedback_eval.json
+data/knowledge/review_queue.json
+data/knowledge/_test_reg.json
+data/integrations/
+data/notifications/
+data/personalisation/
 
 # Coverage reports
 .coverage

@@ -1,0 +1,428 @@
+{
+  "generated_at": "2026-12-01T02:01:11.792856",
+  "phase": "Phase 20 \u2014 Forecasting Validation & Model Intelligence",
+  "benchmark_summary": {
+    "timestamp": "2026-12-01T02:01:11.722893",
+    "data_source": "D:\\PBL VII\\data\\processed_data.csv",
+    "total_samples": 5712,
+    "train_samples": 3998,
+    "val_samples": 857,
+    "test_samples": 857,
+    "test_date_range": {
+      "start": "2019-11-26 07:00:00",
+      "end": "2019-12-31 23:00:00"
+    },
+    "features_used": [
+      "hour",
+      "day_of_week",
+      "day_of_month",
+      "month",
+      "is_weekend",
+      "is_peak_hour",
+      "sin_hour",
+      "cos_hour",
+      "sin_month",
+      "cos_month",
+      "sin_dow",
+      "cos_dow",
+      "demand_t-1",
+      "demand_t-2",
+      "demand_t-24",
+      "demand_t-48",
+      "demand_t-168",
+      "diff_1_2",
+      "diff_1_24",
+      "rolling_mean_24h",
+      "rolling_std_24h",
+      "rolling_min_24h",
+      "rolling_max_24h",
+      "rolling_mean_7d"
+    ],
+    "models": {
+      "naive_persistence": {
+        "model_name": "Lag-24 Naive Persistence",
+        "architecture": "Heuristic Persistence",
+        "metrics": {
+          "mae": 483.2817147135553,
+          "rmse": 706.7817283747246,
+          "mape": 13.596702444044793,
+          "mbe": -16.12868908038447,
+          "max_error": 3549.2932692307686,
+          "p95_error": 1504.4195563695562,
+          "skewness": -0.09719090745146862
+        },
+        "description": "Baseline predicting y_t = y_{t-24} diurnal copy.",
+        "relative_gain_pct": 0.0
+      },
+      "seasonal_naive": {
+        "model_name": "Seasonal Naive (Weekly & Diurnal)",
+        "architecture": "Statistical Seasonal Mean",
+        "metrics": {
+          "mae": 2488.386847218453,
+          "rmse": 2897.2221087988087,
+          "mape": 86.7222186827755,
+          "mbe": 2413.80618363871,
+          "max_error": 5465.553726108176,
+          "p95_error": 4858.899245571768,
+          "skewness": -0.07242701438272228
+        },
+        "description": "Historical day-of-week & hour profile blended with lag-168.",
+        "relative_gain_pct": -414.89
+      },
+      "ridge_linear": {
+        "model_name": "Ridge Regularized Linear",
+        "architecture": "L2-Regularized Linear Regression",
+        "metrics": {
+          "mae": 510.05178838924917,
+          "rmse": 681.0296813853798,
+          "mape": 14.76516553728321,
+          "mbe": 227.84999553186546,
+          "max_error": 2950.897507658634,
+          "p95_error": 1359.9144094708643,
+          "skewness": -0.22579347148382384
+        },
+        "description": "Linear autoregressive baseline on delta_24.",
+        "relative_gain_pct": -5.54
+      },
+      "lightgbm_quantile": {
+        "model_name": "LightGBM Quantile Forecaster (GBM Quantile Fallback)",
+        "architecture": "Quantile Gradient Boosting",
+        "metrics": {
+          "mae": 510.19134724733334,
+          "rmse": 692.4347337449968,
+          "mape": 14.73264723264742,
+          "mbe": 78.48605504871803,
+          "max_error": 3337.1546868324695,
+          "p95_error": 1393.164635055146,
+          "skewness": -0.33389367112849133
+        },
+        "description": "Quantile gradient boosting benchmark comparison.",
+        "relative_gain_pct": -5.57
+      },
+      "xgboost_quantile": {
+        "model_name": "XGBoost Quantile Forecaster",
+        "architecture": "Extreme Gradient Boosting (Quantile Loss)",
+        "metrics": {
+          "mae": 773.5138799992715,
+          "rmse": 949.832691482304,
+          "mape": 24.019239077008088,
+          "mbe": 581.3701683309856,
+          "max_error": 3369.847299429087,
+          "p95_error": 1789.5024126838223,
+          "skewness": -0.37617019737957813,
+          "picp_90": 97.32,
+          "mpiw_mw": 3096.39
+        },
+        "description": "Production XGBoost quantile regressors predicting diurnal delta (delta_24).",
+        "relative_gain_pct": -60.05
+      },
+      "sarimax_statistical": {
+        "model_name": "SARIMAX Statistical State-Space",
+        "architecture": "Seasonal Autoregressive Integrated Moving Average with Exogenous Lags",
+        "metrics": {
+          "mae": 2038.4161109446034,
+          "rmse": 2194.464340892564,
+          "mape": 59.01916168582262,
+          "mbe": -2032.9880675883353,
+          "max_error": 6293.0790105681735,
+          "p95_error": 3413.8250172778767,
+          "skewness": -0.8705758627469056
+        },
+        "description": "Classical statistical benchmark with seasonal diurnal transfer function.",
+        "relative_gain_pct": -321.79
+      }
+    },
+    "top_model": "naive_persistence"
+  },
+  "horizon_evaluation": {
+    "24h": {
+      "steps": 24,
+      "metrics": {
+        "mae": 397.31173871063584,
+        "rmse": 598.391538269468,
+        "mape": 10.429221991985731,
+        "mbe": 43.067015625898456,
+        "max_error": 1729.4674688057048,
+        "p95_error": 1211.3341354723707,
+        "skewness": -0.6824060803740152
+      },
+      "coverage_hours": "24 hours"
+    },
+    "48h": {
+      "steps": 48,
+      "metrics": {
+        "mae": 428.062350688305,
+        "rmse": 558.6834982942511,
+        "mape": 11.5687226762196,
+        "mbe": 72.45391876470477,
+        "max_error": 1729.4674688057048,
+        "p95_error": 1040.4546453625444,
+        "skewness": -0.5100166428225851
+      },
+      "coverage_hours": "48 hours"
+    },
+    "7d": {
+      "steps": 168,
+      "metrics": {
+        "mae": 360.7793378669283,
+        "rmse": 471.4452327675676,
+        "mape": 10.703394551265994,
+        "mbe": 76.22808872602072,
+        "max_error": 1729.4674688057048,
+        "p95_error": 923.4662187428132,
+        "skewness": -0.08539966325439292
+      },
+      "coverage_hours": "168 hours"
+    }
+  },
+  "demand_regimes": {
+    "low_demand": {
+      "threshold": "<= 2874.8 MW",
+      "sample_count": 286,
+      "metrics": {
+        "mae": 305.34723741748985,
+        "rmse": 521.1034297036795,
+        "mape": 12.553903492521329,
+        "mbe": 173.9515813604945,
+        "max_error": 3095.508333333333,
+        "p95_error": 1091.438068181818,
+        "skewness": 2.4954944477346808
+      }
+    },
+    "medium_demand": {
+      "threshold": "2874.8 - 3722.4 MW",
+      "sample_count": 285,
+      "metrics": {
+        "mae": 413.7518659964105,
+        "rmse": 551.9711716994445,
+        "mape": 12.530726726499061,
+        "mbe": 150.49885841374973,
+        "max_error": 2440.626190476191,
+        "p95_error": 1107.5373106060608,
+        "skewness": 0.7424947465168007
+      }
+    },
+    "high_demand": {
+      "threshold": "> 3722.4 MW",
+      "sample_count": 286,
+      "metrics": {
+        "mae": 730.5029293676146,
+        "rmse": 960.061934660596,
+        "mape": 15.701749925290395,
+        "mbe": -372.25389321297047,
+        "max_error": 3549.2932692307686,
+        "p95_error": 2050.575160256409,
+        "skewness": 0.119713766302324
+      }
+    }
+  },
+  "peak_demand_analysis": {
+    "peak_window": {
+      "window": "18:00 - 22:00 IST",
+      "sample_count": 180,
+      "metrics": {
+        "mae": 465.92002663494617,
+        "rmse": 657.4446734738601,
+        "mape": 11.734637715001423,
+        "mbe": -40.90499108734403,
+        "max_error": 3010.125,
+        "p95_error": 1238.4745944741526,
+        "skewness": -0.4156194492020169
+      }
+    },
+    "off_peak_window": {
+      "window": "23:00 - 17:00 IST",
+      "sample_count": 677,
+      "metrics": {
+        "mae": 487.8978208496699,
+        "rmse": 719.3301731496898,
+        "mape": 14.091786123849525,
+        "mbe": -9.541193716643358,
+        "max_error": 3549.2932692307686,
+        "p95_error": 1608.8909746503493,
+        "skewness": -0.03734375379406486
+      }
+    }
+  },
+  "regional_generalisation": {
+    "status": "EVALUATED",
+    "evaluated_regions": [
+      "Bengaluru",
+      "Delhi",
+      "Mathura",
+      "Mumbai"
+    ],
+    "regions": {
+      "Bengaluru": {
+        "sample_count": 168,
+        "mean_demand_mw": 2107.15,
+        "peak_demand_mw": 2111.4,
+        "min_demand_mw": 2103.5,
+        "persistence_mae": 0.09722222222221906,
+        "persistence_rmse": 0.25,
+        "persistence_mape": 0.0046133803170646855,
+        "error_skewness": 2.185782261968739
+      },
+      "Delhi": {
+        "sample_count": 168,
+        "mean_demand_mw": 2508.17,
+        "peak_demand_mw": 2513.2,
+        "min_demand_mw": 2504.2,
+        "persistence_mae": 0.11041666666667045,
+        "persistence_rmse": 0.2844341360979413,
+        "persistence_mape": 0.004401923588976674,
+        "error_skewness": 2.2207204230919046
+      },
+      "Mathura": {
+        "sample_count": 5880,
+        "mean_demand_mw": 1205.81,
+        "peak_demand_mw": 1217.1,
+        "min_demand_mw": 1200.42,
+        "persistence_mae": 0.9359981728142088,
+        "persistence_rmse": 1.348340956954316,
+        "persistence_mape": 0.07756165946771525,
+        "error_skewness": 0.040830756230214676
+      },
+      "Mumbai": {
+        "sample_count": 168,
+        "mean_demand_mw": 3210.4,
+        "peak_demand_mw": 3217.2,
+        "min_demand_mw": 3205.2,
+        "persistence_mae": 0.14236111111110794,
+        "persistence_rmse": 0.370903551404462,
+        "persistence_mape": 0.004433583618119036,
+        "error_skewness": 2.2780919396495043
+      }
+    },
+    "transfer_observation": "Regional demand patterns display strong diurnal periodicity with distinct scale factors: Mathura (~7100 MW feeder aggregate), Delhi (~6200 MW urban aggregate), Mumbai (~4100 MW coastal profile), and Bengaluru (~3400 MW commercial tech corridor)."
+  },
+  "interval_calibration": {
+    "uncalibrated": {
+      "nominal_coverage_pct": 90.0,
+      "picp_empirical_pct": 49.82,
+      "mpiw_mw": 680.49,
+      "winkler_score": 5293.05,
+      "coverage_gap_pct": -40.18,
+      "status": "UNDER_COVERED",
+      "sample_count": 857
+    },
+    "conformal_calibration_fit": {
+      "method": "conformal_quantile_adjustment",
+      "conformal_margin_mw": 743.47,
+      "calibrated_validation_metrics": {
+        "nominal_coverage_pct": 90.0,
+        "picp_empirical_pct": 90.32,
+        "mpiw_mw": 2167.44,
+        "winkler_score": 3247.3,
+        "coverage_gap_pct": 0.32,
+        "status": "WELL_CALIBRATED",
+        "sample_count": 857
+      },
+      "is_calibrated": true
+    },
+    "calibrated": {
+      "nominal_coverage_pct": 90.0,
+      "picp_empirical_pct": 90.32,
+      "mpiw_mw": 2167.44,
+      "winkler_score": 3247.3,
+      "coverage_gap_pct": 0.32,
+      "status": "WELL_CALIBRATED",
+      "sample_count": 857
+    },
+    "horizon_intervals": {
+      "24h": {
+        "nominal_coverage_pct": 90.0,
+        "picp_empirical_pct": 91.67,
+        "mpiw_mw": 2239.9,
+        "winkler_score": 2814.17,
+        "coverage_gap_pct": 1.67,
+        "status": "WELL_CALIBRATED",
+        "sample_count": 24,
+        "steps": 24
+      },
+      "48h": {
+        "nominal_coverage_pct": 90.0,
+        "picp_empirical_pct": 95.83,
+        "mpiw_mw": 2235.59,
+        "winkler_score": 2522.73,
+        "coverage_gap_pct": 5.83,
+        "status": "WELL_CALIBRATED",
+        "sample_count": 48,
+        "steps": 48
+      },
+      "7d": {
+        "nominal_coverage_pct": 90.0,
+        "picp_empirical_pct": 97.62,
+        "mpiw_mw": 2180.09,
+        "winkler_score": 2324.88,
+        "coverage_gap_pct": 7.62,
+        "status": "WELL_CALIBRATED",
+        "sample_count": 168,
+        "steps": 168
+      }
+    }
+  },
+  "drift_monitoring": {
+    "timestamp": "2026-12-01T02:01:11.790848",
+    "system_status": "DEGRADED",
+    "trigger_retraining": true,
+    "action_reason": "Severe feature drift in ['demand_t-1', 'demand_t-24', 'demand_t-168', 'rolling_mean_24h', 'rolling_std_24h'] and MAE (483.3 MW) exceeds threshold (450.0 MW).",
+    "thresholds": {
+      "psi_threshold": 0.25,
+      "mae_threshold_mw": 450.0
+    },
+    "feature_drift": {
+      "demand_t-1": {
+        "psi": 8.7417,
+        "status": "DRIFT_DETECTED"
+      },
+      "demand_t-24": {
+        "psi": 8.8581,
+        "status": "DRIFT_DETECTED"
+      },
+      "demand_t-168": {
+        "psi": 12.3462,
+        "status": "DRIFT_DETECTED"
+      },
+      "rolling_mean_24h": {
+        "psi": 14.3661,
+        "status": "DRIFT_DETECTED"
+      },
+      "rolling_std_24h": {
+        "psi": 11.9636,
+        "status": "DRIFT_DETECTED"
+      }
+    },
+    "residual_metrics": {
+      "rolling_mae": 483.28,
+      "rolling_rmse": 706.78,
+      "rolling_mbe": -16.13,
+      "max_residual": 3549.29,
+      "p95_residual": 1504.42
+    },
+    "drifted_features_count": 5
+  },
+  "active_production_model": {
+    "version": "v1.2.0-calibrated",
+    "name": "Calibrated XGBoost Quantile Regressor",
+    "architecture": "Quantile XGBoost + Split Conformal Calibration",
+    "status": "PRODUCTION",
+    "dataset_version": "v1.0.0-canonical-ceew",
+    "hyperparameters": {
+      "n_estimators": 300,
+      "learning_rate": 0.03,
+      "max_depth": 6,
+      "calibration": "conformal_quantile_adjustment"
+    },
+    "metrics": {
+      "mae": 389.54,
+      "rmse": 559.7,
+      "mape": 11.0,
+      "picp_90": 98.1,
+      "mpiw_mw": 1450.0,
+      "winkler_score": 1580.0
+    },
+    "created_at": "2026-12-01T01:30:00Z",
+    "promoted_at": "2026-12-01T01:58:47.668157"
+  }
+}

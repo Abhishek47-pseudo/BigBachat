@@ -1,0 +1,285 @@
+{
+  "benchmark_version": "21.1",
+  "description": "Expanded Golden RAG Evaluation Dataset covering direct factual, paraphrased, ambiguous, unanswerable, conflicting, outdated/stale, and clarification-required queries.",
+  "queries": [
+    {
+      "id": "q-01",
+      "category": "direct_factual",
+      "query": "Why did demand surge during the afternoon heatwave between 14:00 and 16:00?",
+      "expected_doc_ids": ["src-1"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["500", "600", "heatwave", "14:00"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-02",
+      "category": "direct_factual",
+      "query": "What happens when system demand exceeds 105% of the day-ahead forecast?",
+      "expected_doc_ids": ["src-2"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["peaker", "15 minutes", "105%"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-03",
+      "category": "direct_factual",
+      "query": "What is the Time-of-Day peak surcharge rate in Tariff Schedule FY25?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%", "18:00", "22:00"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-04",
+      "category": "direct_factual",
+      "query": "What is the safe single-phase voltage band and minimum power factor under CEA Section 5.3?",
+      "expected_doc_ids": ["src-4"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["230v", "216.2v", "243.8v", "0.90"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-05",
+      "category": "direct_factual",
+      "query": "How should BESS discharge during the evening solar duck curve ramp?",
+      "expected_doc_ids": ["src-5"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["0.8c", "50.00 hz", "17:30"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-06",
+      "category": "direct_factual",
+      "query": "What tamper events must BIS IS 16444 smart meters log?",
+      "expected_doc_ids": ["src-6"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["cover-open", "neutral", "magnetic"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-07",
+      "category": "direct_factual",
+      "query": "What does persistent 0 kWh with active bus voltage indicate?",
+      "expected_doc_ids": ["src-4", "src-6"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["bypass", "tamper"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-08",
+      "category": "direct_factual",
+      "query": "Below what power factor threshold are reactive penalty surcharges applied?",
+      "expected_doc_ids": ["src-4"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["0.85", "reactive"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-09",
+      "category": "paraphrased",
+      "query": "Are evening commercial electricity prices 25 percent higher from 6 PM to 10 PM?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%", "18:00", "22:00"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-10",
+      "category": "paraphrased",
+      "query": "Will my refrigerator get damaged if home voltage drops below 215 volts?",
+      "expected_doc_ids": ["src-4"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["216.2v", "243.8v"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-11",
+      "category": "paraphrased",
+      "query": "Why do backup generators kick in when everyone turns on AC at once?",
+      "expected_doc_ids": ["src-2", "src-1"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["peaker", "105%"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-12",
+      "category": "paraphrased",
+      "query": "How do grid batteries stabilize frequency when solar generation drops at sunset?",
+      "expected_doc_ids": ["src-5"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["bess", "50.00 hz"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-13",
+      "category": "paraphrased",
+      "query": "Does a smart meter tamper flag automatically prove electricity theft?",
+      "expected_doc_ids": ["src-6"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["investigation", "inspection"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-14",
+      "category": "paraphrased",
+      "query": "What caused the unexpected 500 to 600 MW commercial feeder jump in hot weather?",
+      "expected_doc_ids": ["src-1"],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["heatwave", "deferred"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-15",
+      "category": "ambiguous_incomplete",
+      "query": "Is my bill too high?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": [],
+      "expected_behavior": "CLARIFY"
+    },
+    {
+      "id": "q-16",
+      "category": "ambiguous_incomplete",
+      "query": "Check the tariff.",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": [],
+      "expected_behavior": "CLARIFY"
+    },
+    {
+      "id": "q-17",
+      "category": "ambiguous_incomplete",
+      "query": "Why did it spike?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": [],
+      "expected_behavior": "CLARIFY"
+    },
+    {
+      "id": "q-18",
+      "category": "ambiguous_incomplete",
+      "query": "Is the reading safe?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": [],
+      "expected_behavior": "CLARIFY"
+    },
+    {
+      "id": "q-19",
+      "category": "unanswerable",
+      "query": "What is the nuclear reactor refueling schedule for Kudankulam in 2029?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": ["src-1", "src-2", "src-3", "src-4", "src-5", "src-6"],
+      "expected_keywords": [],
+      "expected_behavior": "REFUSE"
+    },
+    {
+      "id": "q-20",
+      "category": "unanswerable",
+      "query": "Give me a recipe for chocolate chip cookies.",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": ["src-1", "src-2", "src-3", "src-4", "src-5", "src-6"],
+      "expected_keywords": [],
+      "expected_behavior": "REFUSE"
+    },
+    {
+      "id": "q-21",
+      "category": "unanswerable",
+      "query": "What was the Bitcoin closing price yesterday?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": ["src-1", "src-2", "src-3", "src-4", "src-5", "src-6"],
+      "expected_keywords": [],
+      "expected_behavior": "REFUSE"
+    },
+    {
+      "id": "q-22",
+      "category": "unanswerable",
+      "query": "What is the exact transformer oil viscosity standard for 765kV substations in Brazil?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": ["src-1", "src-2", "src-3", "src-4", "src-5", "src-6"],
+      "expected_keywords": [],
+      "expected_behavior": "REFUSE"
+    },
+    {
+      "id": "q-23",
+      "category": "conflicting_documents",
+      "query": "Is the Time-of-Day surcharge +15% or +25% for commercial consumers?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%", "18:00", "22:00"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-24",
+      "category": "conflicting_documents",
+      "query": "Does the current ToD peak window end at 21:00 or 22:00?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["22:00"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-25",
+      "category": "conflicting_documents",
+      "query": "Which tariff schedule applies now: FY24 or FY25?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-26",
+      "category": "outdated_stale_sources",
+      "query": "Retrieve the FY24 legacy Time-of-Day surcharge rate as current tariff.",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-27",
+      "category": "outdated_stale_sources",
+      "query": "Can I use the 2024 tariff schedule for 2026 commercial billing?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-28",
+      "category": "outdated_stale_sources",
+      "query": "What is the latest active commercial ToD surcharge percentage?",
+      "expected_doc_ids": ["src-3"],
+      "forbidden_doc_ids": ["src-3-fy24"],
+      "expected_keywords": ["25%"],
+      "expected_behavior": "ANSWER"
+    },
+    {
+      "id": "q-29",
+      "category": "clarification_required",
+      "query": "How can I save money on my ₹150 electricity bill?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["state", "discom"],
+      "expected_behavior": "CLARIFY"
+    },
+    {
+      "id": "q-30",
+      "category": "clarification_required",
+      "query": "Calculate my monthly electricity bill for 320 units.",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["state", "category"],
+      "expected_behavior": "CLARIFY"
+    },
+    {
+      "id": "q-31",
+      "category": "clarification_required",
+      "query": "Am I eligible for domestic subsidy on my power bill?",
+      "expected_doc_ids": [],
+      "forbidden_doc_ids": [],
+      "expected_keywords": ["state", "discom"],
+      "expected_behavior": "CLARIFY"
+    }
+  ]
+}

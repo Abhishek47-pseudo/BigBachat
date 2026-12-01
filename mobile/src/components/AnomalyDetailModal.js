@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Line, Circle } from 'react-native-svg';
+import { submitPrivacyFeedback } from '../services/api';
 
 export default function AnomalyDetailModal({
   visible,
@@ -14,8 +15,27 @@ export default function AnomalyDetailModal({
 }) {
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const [feedbackLabel, setFeedbackLabel] = useState(null);
+  const [feedbackStatus, setFeedbackStatus] = useState('');
 
   if (!anomaly) return null;
+
+  const handleFeedback = async (label) => {
+    setFeedbackLabel(label);
+    setFeedbackStatus('Saving...');
+    try {
+      await submitPrivacyFeedback({
+        targetType: 'anomaly',
+        targetId: String(anomaly.id || anomaly.fullTimestamp || 'anomaly_item'),
+        label,
+        consentGranted: true,
+        reasonCategory: label === 'expected' ? 'known_appliance_or_event' : 'unexpected_spike',
+      });
+      setFeedbackStatus(`Saved as "${label}" (anonymised, advisory only)`);
+    } catch (e) {
+      setFeedbackStatus('Could not save feedback right now.');
+    }
+  };
 
   // Chart values
   const trend = anomaly.trend || [];
@@ -223,6 +243,44 @@ export default function AnomalyDetailModal({
                   {anomaly.reviewed ? 'Mark as Unreviewed' : 'Mark as Reviewed & Saved'}
                 </Text>
               </TouchableOpacity>
+
+              {/* Phase 23: Privacy-Aware Expected / Unexpected Feedback */}
+              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.5, borderTopColor: theme.cardBorder }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginBottom: 6 }}>
+                  Was this spike expected? (Anonymised feedback)
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TouchableOpacity
+                    style={[
+                      styles.secondaryActionBtn,
+                      {
+                        flex: 1,
+                        backgroundColor: feedbackLabel === 'expected' ? theme.primaryLight : theme.cardHover,
+                        borderColor: feedbackLabel === 'expected' ? theme.primary : theme.cardBorder,
+                      },
+                    ]}
+                    onPress={() => handleFeedback('expected')}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textPrimary }}>Expected</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.secondaryActionBtn,
+                      {
+                        flex: 1,
+                        backgroundColor: feedbackLabel === 'unexpected' ? theme.dangerBg : theme.cardHover,
+                        borderColor: feedbackLabel === 'unexpected' ? theme.dangerBorder : theme.cardBorder,
+                      },
+                    ]}
+                    onPress={() => handleFeedback('unexpected')}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textPrimary }}>Unexpected</Text>
+                  </TouchableOpacity>
+                </View>
+                {!!feedbackStatus && (
+                  <Text style={{ fontSize: 11, color: theme.textMuted, marginTop: 6 }}>{feedbackStatus}</Text>
+                )}
+              </View>
             </View>
           </ScrollView>
         </View>

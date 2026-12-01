@@ -1,8 +1,32 @@
+"""Base Agent & Structured Deliberation Contracts (Phase 21 Steps 21.5 & 21.6)."""
+
+from __future__ import annotations
+
 import os
-import re
-import json
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
+
+from services.knowledge_registry import KnowledgeRegistry
+from services.llm_client import ResilientLLMClient
+
+
+class EvidenceItem(BaseModel):
+    doc_id: str
+    title: str
+    section: Optional[str] = None
+    excerpt: Optional[str] = None
+    authority_level: str = "REGULATORY"
+    effective_from: Optional[str] = None
+    is_current: bool = True
+
+
+class AgentClaim(BaseModel):
+    claim: str
+    value: Optional[float] = None
+    unit: str = ""
+    source_id: str
+    verified: bool = True
 
 
 class AgentDeliberation(BaseModel):
@@ -15,14 +39,20 @@ class AgentDeliberation(BaseModel):
     regulatory_citations: List[str] = Field(default_factory=list)
     confidence: float = 0.90
     metrics_evaluated: Dict[str, Any] = Field(default_factory=dict)
+    # Phase 21 additions (backwards-compatible defaults)
+    evidence_items: List[EvidenceItem] = Field(default_factory=list)
+    claims: List[AgentClaim] = Field(default_factory=list)
+    is_simulated_context: bool = False
+    abstained: bool = False
+    abstention_reason: Optional[str] = None
+    requires_human_review: bool = False
+    confidence_description: str = "Evidence-backed analytical assessment"
+    latency_ms: float = 0.0
+    tool_failures: List[str] = Field(default_factory=list)
 
 
 class BaseEnergyAgent:
-    """
-    Abstract Base Agent for BigBachat Multi-Agent Energy Operations Network.
-    Every specialized agent has a distinct domain persona, assigned statutory codes,
-    and grounded analytical tools.
-    """
+    """Abstract Base Agent for BigBachat Multi-Agent Energy Operations Network."""
 
     def __init__(
         self,
@@ -39,6 +69,7 @@ class BaseEnergyAgent:
         self.icon = icon
         self.focus_areas = focus_areas
         self.assigned_doc_ids = assigned_doc_ids
+        self._llm_client = ResilientLLMClient()
 
     def get_metadata(self) -> Dict[str, Any]:
         return {
@@ -50,8 +81,38 @@ class BaseEnergyAgent:
             "assigned_doc_ids": self.assigned_doc_ids,
         }
 
+    def build_evidence_items(self, doc_ids: List[str]) -> List[EvidenceItem]:
+        """Resolve doc IDs against KnowledgeRegistry, ensuring only active/current docs are cited."""
+        registry = KnowledgeRegistry.get_instance()
+        items: List[EvidenceItem] = []
+        for did in doc_ids:
+            doc = registry.get_document(did)
+            if not doc:
+                continue
+            check = registry.check_applicability(did)
+            if not check.is_current and doc.superseded_by:
+                # Automatically resolve to superseding current document
+                replacement = registry.get_document(doc.superseded_by)
+                if replacement:
+                    doc = replacement
+                    check = registry.check_applicability(doc.doc_id)
+            items.append(
+                EvidenceItem(
+                    doc_id=doc.doc_id,
+                    title=doc.title,
+                    section=doc.section,
+                    excerpt=doc.excerpt,
+                    authority_level=doc.authority_level.value,
+                    effective_from=doc.effective_from,
+                    is_current=check.is_current,
+                )
+            )
+        return items
+
     def _call_llm(self, system_prompt: str, user_prompt: str) -> Optional[str]:
-        """Attempt LLM completion via Groq with multi-model fallback."""
+        """Attempt LLM completion via ResilientLLMClient (returns None on fallback)."""
+        if os.getenv("AI_DISABLE_LIVE_LLM", "false").lower() == "true":
+            return None
         api_key = (
             os.getenv("GROQ_API_KEY")
             or os.getenv("groq")
@@ -60,33 +121,17 @@ class BaseEnergyAgent:
         if not api_key:
             return None
 
-        try:
-            import groq
-            client = groq.Groq(api_key=api_key)
-            preferred_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-            candidates = [preferred_model, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
-
-            messages = [
+        res = self._llm_client.complete(
+            messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
-            ]
-
-            for model in candidates:
-                try:
-                    resp = client.chat.completions.create(
-                        model=model,
-                        messages=messages,
-                        temperature=0.2,
-                        max_tokens=650,
-                    )
-                    return resp.choices[0].message.content
-                except Exception as e:
-                    print(f"[{self.name}] Model {model} error: {e}")
-                    continue
-        except Exception as e:
-            print(f"[{self.name}] LLM invocation failed: {e}")
-
-        return None
+            ],
+            temperature=0.2,
+            max_tokens=650,
+        )
+        if res.is_fallback or not res.is_complete:
+            return None
+        return res.content
 
     def deliberate(
         self,

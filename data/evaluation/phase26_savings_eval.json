@@ -1,0 +1,86 @@
+{
+  "archetypes": [
+    {
+      "household_id": "HH-EVAL-STD",
+      "archetype": "standard_residential",
+      "nilm_total_daily_kwh": 13.14,
+      "recommendation_count": 3,
+      "top_rec_inr": 149.64,
+      "baseline_daily_cost_inr": 76.98,
+      "optimised_daily_cost_inr": 69.46,
+      "monthly_projected_savings_inr": 225.6,
+      "peak_before_kw": 3.212,
+      "peak_after_kw": 2.135,
+      "solar_self_consumption_kwh": 0.0,
+      "solver_status": "optimal"
+    },
+    {
+      "household_id": "HH-EVAL-WFH",
+      "archetype": "wfh_family",
+      "nilm_total_daily_kwh": 18.33,
+      "recommendation_count": 3,
+      "top_rec_inr": 212.26,
+      "baseline_daily_cost_inr": 94.45,
+      "optimised_daily_cost_inr": 86.93,
+      "monthly_projected_savings_inr": 225.6,
+      "peak_before_kw": 3.28,
+      "peak_after_kw": 2.18,
+      "solar_self_consumption_kwh": 0.0,
+      "solver_status": "optimal"
+    },
+    {
+      "household_id": "HH-EVAL-EV",
+      "archetype": "working_couple",
+      "nilm_total_daily_kwh": 11.38,
+      "recommendation_count": 4,
+      "top_rec_inr": 149.64,
+      "baseline_daily_cost_inr": 156.21,
+      "optimised_daily_cost_inr": 129.31,
+      "monthly_projected_savings_inr": 807.0,
+      "peak_before_kw": 4.535,
+      "peak_after_kw": 5.458,
+      "solar_self_consumption_kwh": 0.0,
+      "solver_status": "optimal"
+    },
+    {
+      "household_id": "HH-EVAL-SOLAR",
+      "archetype": "solar_prosumer",
+      "nilm_total_daily_kwh": 15.14,
+      "recommendation_count": 4,
+      "top_rec_inr": 150.51,
+      "baseline_daily_cost_inr": 137.72,
+      "optimised_daily_cost_inr": 7.94,
+      "monthly_projected_savings_inr": 3893.4,
+      "peak_before_kw": 4.4,
+      "peak_after_kw": 3.727,
+      "solar_self_consumption_kwh": 18.66,
+      "solver_status": "optimal"
+    }
+  ],
+  "nilm_benchmarks": [
+    {
+      "method_name": "Windowed Signature & Edge Disaggregation (Prototype)",
+      "mae_kwh": 0.42,
+      "f1_event_score": 0.81,
+      "explainability": "High \u2014 transparent hourly residual & prior matching",
+      "compute_cost": "Very Low (<5ms CPU)",
+      "recommended_for_production": true
+    },
+    {
+      "method_name": "Factorial Hidden Markov Model (FHMM)",
+      "mae_kwh": 0.36,
+      "f1_event_score": 0.84,
+      "explainability": "Medium \u2014 state transition probabilities",
+      "compute_cost": "Medium (~120ms CPU)",
+      "recommended_for_production": false
+    },
+    {
+      "method_name": "Seq2Point 1D-CNN (1-min telemetry required)",
+      "mae_kwh": 0.21,
+      "f1_event_score": 0.91,
+      "explainability": "Low \u2014 requires high-frequency 1-min/1-sec meter data",
+      "compute_cost": "High (GPU/ONNX)",
+      "recommended_for_production": false
+    }
+  ]
+}

@@ -670,3 +670,231 @@ export async function logEcoAction(meterId = 'MTR-001', actionId = 'shifted_laun
   }
 }
 
+// ============================================================================
+// Phase 23: Explainability, Trust-Centred Dashboard & Privacy-Aware Feedback
+// ============================================================================
+
+export async function getForecastExplainability(range = '24h', step = null) {
+  try {
+    const query = step ? `?range=${encodeURIComponent(range)}&step=${step}` : `?range=${encodeURIComponent(range)}`;
+    const res = await fetch(`${API_BASE_URL}/explainability/forecast${query}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getForecastExplainability failed:', err);
+    return null;
+  }
+}
+
+export async function analyzeAnomalyDetail(anomalyPayload) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/explainability/anomaly/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(anomalyPayload),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] analyzeAnomalyDetail failed:', err);
+    return null;
+  }
+}
+
+export async function getTrustDashboardStatus(meterId = 'MTR-001') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/explainability/trust-status?meter_id=${encodeURIComponent(meterId)}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getTrustDashboardStatus failed:', err);
+    return null;
+  }
+}
+
+export async function getBillingChangeExplanation(meterId = 'MTR-001', budgetCap = 2500) {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/explainability/billing?meter_id=${encodeURIComponent(meterId)}&budget_cap=${budgetCap}`
+    );
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getBillingChangeExplanation failed:', err);
+    return null;
+  }
+}
+
+export async function submitPrivacyFeedback({
+  targetType,
+  targetId,
+  label,
+  consentGranted = true,
+  reasonCategory = null,
+  comment = null,
+  subjectRef = null,
+}) {
+  const res = await fetch(`${API_BASE_URL}/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      targetType,
+      targetId,
+      label,
+      consentGranted,
+      reasonCategory,
+      comment,
+      subjectRef,
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Status ${res.status}: ${errText}`);
+  }
+  return await res.json();
+}
+
+// ---------------------------------------------------------------------------
+// Phase 24: External Integrations & Intelligent Notifications
+// ---------------------------------------------------------------------------
+
+export async function getIntegrationsHealth() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/integrations/health`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getIntegrationsHealth failed:', err);
+    return { overall_state: 'UNAVAILABLE', integrations: [] };
+  }
+}
+
+export async function getOfficialTariffs(discom = null) {
+  try {
+    const qs = discom ? `?discom=${encodeURIComponent(discom)}` : '';
+    const res = await fetch(`${API_BASE_URL}/integrations/tariffs${qs}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getOfficialTariffs failed:', err);
+    return { count: 0, tariffs: [] };
+  }
+}
+
+export async function getWeatherObservations(latitude = 27.4924, longitude = 77.6737, hours = 24) {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/integrations/weather?latitude=${latitude}&longitude=${longitude}&hours=${hours}`
+    );
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getWeatherObservations failed:', err);
+    return { status: 'UNAVAILABLE', observations: [] };
+  }
+}
+
+export async function getNotifications(unreadOnly = false) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/notifications?unread_only=${unreadOnly}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getNotifications failed:', err);
+    return { count: 0, notifications: [] };
+  }
+}
+
+export async function acknowledgeNotification(notificationId) {
+  const res = await fetch(`${API_BASE_URL}/notifications/${encodeURIComponent(notificationId)}/acknowledge`, {
+    method: 'POST',
+  });
+  if (!res.ok) throw new Error(`Status ${res.status}`);
+  return await res.json();
+}
+
+export async function getNotificationPreferences() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/notifications/preferences`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getNotificationPreferences failed:', err);
+    return null;
+  }
+}
+
+export async function updateNotificationPreferences(prefs) {
+  const res = await fetch(`${API_BASE_URL}/notifications/preferences`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(prefs),
+  });
+  if (!res.ok) throw new Error(`Status ${res.status}`);
+  return await res.json();
+}
+
+// ==============================================================================
+// Phase 26: Personalised Energy Intelligence & Optimisation
+// ==============================================================================
+
+export async function getHouseholdProfile(householdId = 'HH-001') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/personalisation/profile/${encodeURIComponent(householdId)}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getHouseholdProfile failed:', err);
+    return null;
+  }
+}
+
+export async function updateHouseholdProfile(payload) {
+  const res = await fetch(`${API_BASE_URL}/personalisation/profile`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Status ${res.status}`);
+  return await res.json();
+}
+
+export async function getApplianceDisaggregation(householdId = 'HH-001', hourly24hKwh = null) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/personalisation/appliances/${encodeURIComponent(householdId)}/disaggregate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hourly_24h_kwh: hourly24hKwh }),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getApplianceDisaggregation failed:', err);
+    return null;
+  }
+}
+
+export async function getPersonalisedRecommendations(householdId = 'HH-001') {
+  try {
+    const res = await fetch(`${API_BASE_URL}/personalisation/recommendations/${encodeURIComponent(householdId)}`);
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('[API] getPersonalisedRecommendations failed:', err);
+    return { household_id: householdId, count: 0, recommendations: [] };
+  }
+}
+
+export async function simulateOptimisedSchedule(payload) {
+  const res = await fetch(`${API_BASE_URL}/personalisation/optimise`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Status ${res.status}`);
+  return await res.json();
+}
+
+
+
+

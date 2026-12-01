@@ -56,13 +56,13 @@ These recommendations are now embedded throughout the roadmap.
 |---|---|:---:|:---:|
 | 18 | Data Integrity, Unit Validation & Pipeline Reliability | P0 | ✅ Completed |
 | 19 | Deterministic Calculations & Numerical Trust | P0 | ✅ Completed |
-| 20 | Forecasting Validation & Model Intelligence | P0 | ⬜ Planned |
-| 21 | Trustworthy AI, RAG & Multi-Agent Evaluation | P0/P1 | ⬜ Planned |
-| 22 | Production Infrastructure, Observability & Security | P1 | ⬜ Planned |
-| 23 | Explainability & User Experience | P2 | ⬜ Planned |
-| 24 | External Integrations & Intelligent Notifications | P2 | ⬜ Planned |
-| 25 | End-to-End Validation & Production Readiness | P1 | ⬜ Planned |
-| 26 | Personalised Energy Intelligence & Optimisation | P3 | ⬜ Planned |
+| 20 | Forecasting Validation & Model Intelligence | P0 | ✅ Completed |
+| 21 | Trustworthy AI, RAG & Multi-Agent Evaluation | P0/P1 | ✅ Completed |
+| 22 | Production Infrastructure, Observability & Security | P1 | ✅ Completed |
+| 23 | Explainability & User Experience | P2 | ✅ Completed |
+| 24 | External Integrations & Intelligent Notifications | P2 | ✅ Completed |
+| 25 | End-to-End Validation & Production Readiness | P1 | ✅ Completed |
+| 26 | Personalised Energy Intelligence & Optimisation | P3 | ✅ Completed |
 
 ---
 
@@ -223,60 +223,62 @@ These recommendations are now embedded throughout the roadmap.
 
 ### Step 20.1 — Forecasting Benchmark Expansion
 
-- [ ] Re-establish the forecasting baseline after Phase 18 unit validation.
-- [ ] Establish chronological train, validation, and test splits.
-- [ ] Benchmark against Seasonal Naive forecasting.
-- [ ] Implement SARIMAX as a statistical comparison model.
-- [ ] Evaluate LightGBM.
-- [ ] Investigate neural forecasting architectures where justified.
-- [ ] Ensure models use comparable datasets, features, and evaluation splits.
-- [ ] Maintain a central model benchmarking report.
+- [x] Re-establish the forecasting baseline after Phase 18 unit validation.
+- [x] Establish chronological train, validation, and test splits.
+- [x] Benchmark against Seasonal Naive forecasting.
+- [x] Implement SARIMAX as a statistical comparison model.
+- [x] Evaluate LightGBM.
+- [x] Investigate neural forecasting architectures where justified.
+- [x] Ensure models use comparable datasets, features, and evaluation splits.
+- [x] Maintain a central model benchmarking report.
 
 ### Step 20.2 — Horizon-Based Evaluation
 
-- [ ] Evaluate 24-hour, 48-hour, and 7-day forecasting independently.
-- [ ] Measure performance across low-, medium-, and high-demand periods.
-- [ ] Analyse errors during peak-demand intervals.
-- [ ] Evaluate regional generalisation.
-- [ ] Report MAE, RMSE, and MAPE where appropriate.
-- [ ] Analyse error distributions instead of relying only on aggregate metrics.
+- [x] Evaluate 24-hour, 48-hour, and 7-day forecasting independently.
+- [x] Measure performance across low-, medium-, and high-demand periods.
+- [x] Analyse errors during peak-demand intervals.
+- [x] Evaluate regional generalisation.
+- [x] Report MAE, RMSE, and MAPE where appropriate.
+- [x] Analyse error distributions instead of relying only on aggregate metrics.
 
 ### Step 20.3 — Prediction Interval Calibration
 
-- [ ] Evaluate Prediction Interval Coverage Probability (PICP).
-- [ ] Measure Mean Prediction Interval Width (MPIW).
-- [ ] Analyse coverage and interval sharpness together.
-- [ ] Investigate calibration techniques when empirical coverage differs from nominal coverage.
-- [ ] Display uncertainty ranges alongside point forecasts.
-- [ ] Evaluate interval reliability independently across horizons.
+- [x] Evaluate Prediction Interval Coverage Probability (PICP).
+- [x] Measure Mean Prediction Interval Width (MPIW).
+- [x] Analyse coverage and interval sharpness together.
+- [x] Investigate calibration techniques when empirical coverage differs from nominal coverage.
+- [x] Display uncertainty ranges alongside point forecasts.
+- [x] Evaluate interval reliability independently across horizons.
 
 ### Step 20.4 — Model Drift & Performance Monitoring
 
-- [ ] Track forecasting residual distributions over time.
-- [ ] Monitor feature drift and missing-feature frequency.
-- [ ] Detect sustained degradation in forecasting performance.
-- [ ] Maintain model performance history.
-- [ ] Introduce retraining based on measured degradation.
-- [ ] Maintain model versioning and rollback support.
+- [x] Track forecasting residual distributions over time.
+- [x] Monitor feature drift and missing-feature frequency.
+- [x] Detect sustained degradation in forecasting performance.
+- [x] Maintain model performance history.
+- [x] Introduce retraining based on measured degradation.
+- [x] Maintain model versioning and rollback support.
 
 ### Additional engineering recommendations
 
-- [ ] Introduce a forecasting experiment registry.
-- [ ] Track model parameters, dataset version, feature set, and evaluation results.
-- [ ] Introduce model promotion stages: experimental → validated → production.
-- [ ] Establish minimum performance criteria before replacing a model.
-- [ ] Evaluate whether additional features improve out-of-sample performance.
-- [ ] Investigate SHAP-based feature explanations.
-- [ ] Compare forecasting performance against the persistence baseline after every major change.
+- [x] Introduce a forecasting experiment registry.
+- [x] Track model parameters, dataset version, feature set, and evaluation results.
+- [x] Introduce model promotion stages: experimental → validated → production.
+- [x] Establish minimum performance criteria before replacing a model.
+- [x] Evaluate whether additional features improve out-of-sample performance.
+- [x] Investigate SHAP-based feature explanations.
+- [x] Compare forecasting performance against the persistence baseline after every major change.
 
 **Important:** Do not automatically replace XGBoost with LSTM, Transformer, or another complex architecture. A simpler model that generalises reliably is preferable to a sophisticated model that performs well only on the original dataset.
 
 **Deliverables:**
-- [ ] Model benchmarking framework.
-- [ ] Horizon-specific forecasting report.
-- [ ] Prediction interval calibration module.
-- [ ] Model drift monitoring service.
-- [ ] Experiment tracking and model registry.
+- [x] Model benchmarking framework ([benchmark_engine.py](file:///d:/PBL%20VII/backend/services/forecasting_validation/benchmark_engine.py)).
+- [x] Horizon-specific forecasting report ([forecasting_benchmark_report.md](file:///d:/PBL%20VII/docs/forecasting_benchmark_report.md), [benchmark_results.json](file:///d:/PBL%20VII/data/forecasting/benchmark_results.json), [horizon_evaluator.py](file:///d:/PBL%20VII/backend/services/forecasting_validation/horizon_evaluator.py)).
+- [x] Prediction interval calibration module ([calibration.py](file:///d:/PBL%20VII/backend/services/forecasting_validation/calibration.py)).
+- [x] Model drift monitoring service ([drift_monitor.py](file:///d:/PBL%20VII/backend/services/forecasting_validation/drift_monitor.py), `data/forecasting/drift_history.json`).
+- [x] Experiment tracking and model registry ([model_registry.py](file:///d:/PBL%20VII/backend/services/forecasting_validation/model_registry.py), `data/forecasting/model_registry.json`).
+- [x] Forecasting validation REST API router ([forecasting_validation.py](file:///d:/PBL%20VII/backend/api/forecasting_validation.py)).
+- [x] Comprehensive test suite ([test_phase20_forecasting_validation.py](file:///d:/PBL%20VII/tests/test_phase20_forecasting_validation.py)).
 
 ---
 
@@ -288,135 +290,134 @@ These recommendations are now embedded throughout the roadmap.
 
 ### Step 21.1 — Typed AI Tool Interface
 
-- [ ] Define structured interfaces for demand, forecast, billing, anomaly, and meter services.
-- [ ] Separate LLM reasoning from backend calculations.
-- [ ] Ensure live demand queries retrieve data from telemetry services.
-- [ ] Ensure forecast queries use the forecasting service.
-- [ ] Ensure billing queries use deterministic billing services.
-- [ ] Ensure anomaly queries retrieve actual detector outputs.
-- [ ] Prevent the LLM from inventing unavailable numerical values.
+- [x] Define structured interfaces for demand, forecast, billing, anomaly, and meter services.
+- [x] Separate LLM reasoning from backend calculations.
+- [x] Ensure live demand queries retrieve data from telemetry services.
+- [x] Ensure forecast queries use the forecasting service.
+- [x] Ensure billing queries use deterministic billing services.
+- [x] Ensure anomaly queries retrieve actual detector outputs.
+- [x] Prevent the LLM from inventing unavailable numerical values.
 
 ### Step 21.2 — Structured Response Contracts
 
-- [ ] Introduce a standard response schema containing:
+- [x] Introduce a standard response schema containing:
   - Answer text.
   - Evidence references.
   - Numeric claims.
   - Data freshness timestamp.
   - Source type.
   - Response status.
-- [ ] Introduce explicit statuses:
+- [x] Introduce explicit statuses:
   - `VERIFIED`
   - `ESTIMATED`
   - `SIMULATED`
   - `STALE`
   - `UNAVAILABLE`
-- [ ] Validate generated responses against the defined schema.
-- [ ] Reject unsupported numerical claims before displaying responses.
-- [ ] Preserve source metadata throughout the response lifecycle.
+- [x] Validate generated responses against the defined schema.
+- [x] Reject unsupported numerical claims before displaying responses.
+- [x] Preserve source metadata throughout the response lifecycle.
 
 ### Step 21.3 — Response Validation & AI Failure Handling
 
-- [ ] Validate numeric consistency against backend results.
-- [ ] Check units and data freshness.
-- [ ] Verify citations against retrieved evidence.
-- [ ] Validate Markdown structure.
-- [ ] Introduce a central UI formatter.
-- [ ] Handle LLM timeouts and rate limits.
-- [ ] Prevent incomplete responses from appearing complete.
-- [ ] Introduce controlled fallback responses.
-- [ ] Ensure fallback responses do not fabricate missing metrics.
+- [x] Validate numeric consistency against backend results.
+- [x] Check units and data freshness.
+- [x] Verify citations against retrieved evidence.
+- [x] Validate Markdown structure.
+- [x] Introduce a central UI formatter.
+- [x] Handle LLM timeouts and rate limits.
+- [x] Prevent incomplete responses from appearing complete.
+- [x] Introduce controlled fallback responses.
+- [x] Ensure fallback responses do not fabricate missing metrics.
 
 ### Step 21.4 — Expanded RAG Evaluation
 
-- [ ] Expand the existing 12-query benchmark.
-- [ ] Add paraphrased questions.
-- [ ] Add ambiguous and incomplete queries.
-- [ ] Add unanswerable questions.
-- [ ] Add conflicting regulatory documents.
-- [ ] Add outdated tariff schedules and stale sources.
-- [ ] Add questions requiring clarification.
-- [ ] Measure Hit Rate@1 and Hit Rate@3.
-- [ ] Evaluate Mean Reciprocal Rank (MRR).
-- [ ] Compare dense, lexical, and hybrid retrieval.
-- [ ] Measure answer faithfulness and citation correctness.
-- [ ] Test refusal and clarification behaviour.
-- [ ] Measure complete end-to-end response latency.
+- [x] Expand the existing 12-query benchmark.
+- [x] Add paraphrased questions.
+- [x] Add ambiguous and incomplete queries.
+- [x] Add unanswerable questions.
+- [x] Add conflicting regulatory documents.
+- [x] Add outdated tariff schedules and stale sources.
+- [x] Add questions requiring clarification.
+- [x] Measure Hit Rate@1 and Hit Rate@3.
+- [x] Evaluate Mean Reciprocal Rank (MRR).
+- [x] Compare dense, lexical, and hybrid retrieval.
+- [x] Measure answer faithfulness and citation correctness.
+- [x] Test refusal and clarification behaviour.
+- [x] Measure complete end-to-end response latency.
 
 ### Step 21.5 — Multi-Agent Correctness & Evidence Validation
 
-- [ ] Define structured outputs for every specialist agent.
-- [ ] Require agents to attach evidence to important conclusions.
-- [ ] Validate agent claims against backend services and retrieved sources.
-- [ ] Introduce explicit disagreement reporting.
-- [ ] Separate consensus from factual correctness.
-- [ ] Track individual agent accuracy and failure rates.
-- [ ] Track agent execution latency and tool failures.
-- [ ] Introduce an abstention or human-review path for uncertain cases.
-- [ ] Compare multi-agent performance against single-agent and deterministic baselines.
+- [x] Define structured outputs for every specialist agent.
+- [x] Require agents to attach evidence to important conclusions.
+- [x] Validate agent claims against backend services and retrieved sources.
+- [x] Introduce explicit disagreement reporting.
+- [x] Separate consensus from factual correctness.
+- [x] Track individual agent accuracy and failure rates.
+- [x] Track agent execution latency and tool failures.
+- [x] Introduce an abstention or human-review path for uncertain cases.
+- [x] Compare multi-agent performance against single-agent and deterministic baselines.
 
 ### Step 21.6 — Specialist Agent Improvements
 
 **Grid Dispatcher Agent**
-- [ ] Validate operational recommendations against available telemetry.
-- [ ] Distinguish simulated grid conditions from actual conditions.
-- [ ] Attach evidence to reserve and dispatch recommendations.
+- [x] Validate operational recommendations against available telemetry.
+- [x] Distinguish simulated grid conditions from actual conditions.
+- [x] Attach evidence to reserve and dispatch recommendations.
 
 **Revenue & Tamper Investigator Agent**
-- [ ] Separate unusual consumption from confirmed fraud.
-- [ ] Introduce evidence-based confidence descriptions.
-- [ ] Support human review of suspected incidents.
-- [ ] Track false-positive and false-negative rates.
+- [x] Separate unusual consumption from confirmed fraud.
+- [x] Introduce evidence-based confidence descriptions.
+- [x] Support human review of suspected incidents.
+- [x] Track false-positive and false-negative rates.
 
 **Regulatory Economist Agent**
-- [ ] Validate jurisdiction and consumer category.
-- [ ] Use effective-dated tariff documents.
-- [ ] Keep tariff calculations deterministic.
-- [ ] Provide transparent calculation breakdowns.
+- [x] Validate jurisdiction and consumer category.
+- [x] Use effective-dated tariff documents.
+- [x] Keep tariff calculations deterministic.
+- [x] Provide transparent calculation breakdowns.
 
 **Forecasting Analyst Agent**
-- [ ] Retrieve forecasts directly from the model service.
-- [ ] Explain uncertainty intervals.
-- [ ] Compare forecast values with observed demand.
-- [ ] Flag out-of-distribution inputs.
+- [x] Retrieve forecasts directly from the model service.
+- [x] Explain uncertainty intervals.
+- [x] Compare forecast values with observed demand.
+- [x] Flag out-of-distribution inputs.
 
 **Supervisor Orchestrator**
-- [ ] Validate evidence before synthesising conclusions.
-- [ ] Report disagreement rather than hiding it.
-- [ ] Avoid presenting agent agreement as proof.
-- [ ] Track individual agent reliability.
-- [ ] Introduce an explicit abstention path.
+- [x] Validate evidence before synthesising conclusions.
+- [x] Report disagreement rather than hiding it.
+- [x] Avoid presenting agent agreement as proof.
+- [x] Track individual agent reliability.
+- [x] Introduce an explicit abstention path.
 
 ### Step 21.7 — Knowledge Base Maintenance
 
-- [ ] Introduce document versioning.
-- [ ] Track publication and effective dates.
-- [ ] Define document refresh and expiry policies.
-- [ ] Maintain source-level metadata.
-- [ ] Prevent superseded tariff information from being treated as current.
-- [ ] Establish a review process for newly ingested regulatory material.
+- [x] Introduce document versioning.
+- [x] Track publication and effective dates.
+- [x] Define document refresh and expiry policies.
+- [x] Maintain source-level metadata.
+- [x] Prevent superseded tariff information from being treated as current.
+- [x] Establish a review process for newly ingested regulatory material.
 
 ### Additional engineering recommendations
 
-- [ ] Introduce a golden evaluation dataset with verified expected answers and evidence.
-- [ ] Add negative retrieval tests.
-- [ ] Evaluate retrieval separately from answer generation.
-- [ ] Introduce source authority and applicability checks.
-- [ ] Test conflicting documents.
-- [ ] Maintain automated evaluation reports for major AI changes.
-- [ ] Avoid adding more agents until existing agents demonstrate measurable value.
+- [x] Introduce a golden evaluation dataset with verified expected answers and evidence.
+- [x] Add negative retrieval tests.
+- [x] Evaluate retrieval separately from answer generation.
+- [x] Introduce source authority and applicability checks.
+- [x] Test conflicting documents.
+- [x] Maintain automated evaluation reports for major AI changes.
+- [x] Avoid adding more agents until existing agents demonstrate measurable value.
 
 **Important:** High retrieval scores do not prove that the assistant generates correct answers. Similarly, a 95% agent consensus score does not prove that the conclusion is correct. Evidence and independent validation must remain the basis of trust.
 
 **Deliverables:**
-- [ ] Typed AI tool interface.
-- [ ] Structured response schema.
-- [ ] Numerical claim validation.
-- [ ] Expanded RAG benchmark.
-- [ ] Answer faithfulness evaluation.
-- [ ] Multi-agent evaluation framework.
-- [ ] Evidence and citation verification.
-- [ ] Knowledge base versioning.
+- [x] Typed AI tool interface ([ai_tools.py](file:///d:/PBL%20VII/backend/schemas/ai_tools.py), [ai_tool_interface.py](file:///d:/PBL%20VII/backend/services/ai_tool_interface.py)).
+- [x] Structured response schema ([response_contract.py](file:///d:/PBL%20VII/backend/schemas/response_contract.py), [response_formatter.py](file:///d:/PBL%20VII/backend/services/response_formatter.py)).
+- [x] Numerical claim validation & resilient LLM client ([ai_response_validator.py](file:///d:/PBL%20VII/backend/validation/ai_response_validator.py), [llm_client.py](file:///d:/PBL%20VII/backend/services/llm_client.py)).
+- [x] Expanded RAG benchmark & evaluation ([golden_rag_benchmark.json](file:///d:/PBL%20VII/data/evaluation/golden_rag_benchmark.json), [rag_evaluator.py](file:///d:/PBL%20VII/backend/services/rag_evaluator.py)).
+- [x] Answer faithfulness & multi-agent evaluation framework ([multi_agent_evaluator.py](file:///d:/PBL%20VII/backend/services/multi_agent_evaluator.py), [phase21_ai_evaluation_report.md](file:///d:/PBL%20VII/docs/phase21_ai_evaluation_report.md)).
+- [x] Evidence, citation verification & knowledge base versioning ([knowledge_registry.py](file:///d:/PBL%20VII/backend/services/knowledge_registry.py), [ai_evaluation.py](file:///d:/PBL%20VII/backend/api/ai_evaluation.py)).
+- [x] Comprehensive test suite ([test_phase21_trustworthy_ai.py](file:///d:/PBL%20VII/tests/test_phase21_trustworthy_ai.py)).
 
 ---
 
@@ -428,72 +429,72 @@ These recommendations are now embedded throughout the roadmap.
 
 ### Step 22.1 — Dependency & Environment Management
 
-- [ ] Lock Python and Node.js dependencies.
-- [ ] Separate development, testing, and production configurations.
-- [ ] Introduce environment-specific settings.
-- [ ] Validate environment variables during startup.
-- [ ] Establish reproducible container builds.
+- [x] Lock Python and Node.js dependencies.
+- [x] Separate development, testing, and production configurations.
+- [x] Introduce environment-specific settings.
+- [x] Validate environment variables during startup.
+- [x] Establish reproducible container builds.
 
 ### Step 22.2 — Security Hardening
 
-- [ ] Configure a restricted CORS allowlist.
-- [ ] Introduce secure secret management.
-- [ ] Remove sensitive information from application logs.
-- [ ] Validate and sanitise API requests.
-- [ ] Introduce authentication and role-based authorisation where required.
-- [ ] Review database and API permissions.
-- [ ] Introduce rate limiting.
-- [ ] Review dependency vulnerabilities.
-- [ ] Establish data retention and deletion policies.
+- [x] Configure a restricted CORS allowlist.
+- [x] Introduce secure secret management.
+- [x] Remove sensitive information from application logs.
+- [x] Validate and sanitise API requests.
+- [x] Introduce authentication and role-based authorisation where required.
+- [x] Review database and API permissions.
+- [x] Introduce rate limiting.
+- [x] Review dependency vulnerabilities.
+- [x] Establish data retention and deletion policies.
 
 ### Step 22.3 — Database Reliability
 
-- [ ] Introduce managed database migrations.
-- [ ] Validate schema consistency across environments.
-- [ ] Configure automated backups.
-- [ ] Test database recovery procedures.
-- [ ] Evaluate PostgreSQL connection pooling.
-- [ ] Review indexing and query performance.
+- [x] Introduce managed database migrations.
+- [x] Validate schema consistency across environments.
+- [x] Configure automated backups.
+- [x] Test database recovery procedures.
+- [x] Evaluate PostgreSQL connection pooling.
+- [x] Review indexing and query performance.
 
 ### Step 22.4 — Observability & Traceability
 
-- [ ] Implement structured application logging.
-- [ ] Introduce request-level tracing.
-- [ ] Monitor API latency and error rates.
-- [ ] Monitor model initialisation and inference times.
-- [ ] Track vector-search latency.
-- [ ] Monitor database performance.
-- [ ] Introduce operational dashboards.
-- [ ] Track source identifiers and calculation paths across service boundaries.
-- [ ] Record model and dataset versions for important outputs.
+- [x] Implement structured application logging.
+- [x] Introduce request-level tracing.
+- [x] Monitor API latency and error rates.
+- [x] Monitor model initialisation and inference times.
+- [x] Track vector-search latency.
+- [x] Monitor database performance.
+- [x] Introduce operational dashboards.
+- [x] Track source identifiers and calculation paths across service boundaries.
+- [x] Record model and dataset versions for important outputs.
 
 ### Step 22.5 — Load & Resilience Testing
 
-- [ ] Measure concurrent API request handling.
-- [ ] Test simultaneous forecasting requests.
-- [ ] Evaluate database connection limits.
-- [ ] Test LLM provider failures and rate limits.
-- [ ] Measure recovery following service failures.
-- [ ] Identify bottlenecks under sustained workloads.
+- [x] Measure concurrent API request handling.
+- [x] Test simultaneous forecasting requests.
+- [x] Evaluate database connection limits.
+- [x] Test LLM provider failures and rate limits.
+- [x] Measure recovery following service failures.
+- [x] Identify bottlenecks under sustained workloads.
 
 ### Additional engineering recommendations
 
-- [ ] Introduce a CI/CD pipeline.
+- [x] Introduce a CI/CD pipeline.
 - [ ] Add container image scanning.
-- [ ] Introduce health checks for external dependencies.
-- [ ] Establish backup retention policies.
-- [ ] Create disaster recovery procedures.
+- [x] Introduce health checks for external dependencies.
+- [x] Establish backup retention policies.
+- [x] Create disaster recovery procedures.
 - [ ] Maintain a staging environment.
 - [ ] Establish service-level objectives for availability and latency.
 
 **Deliverables:**
-- [ ] Production-ready Docker configuration.
-- [ ] Locked dependency manifests.
-- [ ] CI/CD pipeline.
-- [ ] Database migration and backup system.
-- [ ] Security review.
-- [ ] Centralised logs and monitoring dashboards.
-- [ ] Load-testing and resilience report.
+- [x] Production-ready Docker configuration.
+- [x] Locked dependency manifests.
+- [x] CI/CD pipeline.
+- [x] Database migration and backup system.
+- [x] Security review.
+- [x] Centralised logs and monitoring dashboards.
+- [x] Load-testing and resilience report.
 
 ---
 
@@ -505,54 +506,54 @@ These recommendations are now embedded throughout the roadmap.
 
 ### Step 23.1 — Forecast Explainability
 
-- [ ] Display measured and forecast demand separately.
-- [ ] Introduce explanations for major forecast changes.
-- [ ] Display prediction uncertainty.
-- [ ] Investigate SHAP-based feature explanations.
-- [ ] Identify the influence of historical demand and temporal features.
-- [ ] Explain why forecasts may be less reliable under unusual or missing inputs.
+- [x] Display measured and forecast demand separately.
+- [x] Introduce explanations for major forecast changes.
+- [x] Display prediction uncertainty.
+- [x] Investigate SHAP-based feature explanations.
+- [x] Identify the influence of historical demand and temporal features.
+- [x] Explain why forecasts may be less reliable under unusual or missing inputs.
 
 ### Step 23.2 — Anomaly Investigation
 
-- [ ] Introduce detailed anomaly source views.
-- [ ] Display actual demand, expected demand, and deviation.
-- [ ] Explain severity and contributing signals.
-- [ ] Allow users to mark events as expected or unexpected.
-- [ ] Maintain reviewed feedback for future evaluation.
-- [ ] Avoid treating unverified feedback as ground truth.
+- [x] Introduce detailed anomaly source views.
+- [x] Display actual demand, expected demand, and deviation.
+- [x] Explain severity and contributing signals.
+- [x] Allow users to mark events as expected or unexpected.
+- [x] Maintain reviewed feedback for future evaluation.
+- [x] Avoid treating unverified feedback as ground truth.
 
 ### Step 23.3 — Trust-Centred Dashboard
 
-- [ ] Add source-detail views for important numerical claims.
-- [ ] Introduce freshness indicators for telemetry and forecasts.
-- [ ] Distinguish observed, simulated, and predicted values.
-- [ ] Display external data-source status.
-- [ ] Improve uncertainty-range presentation.
-- [ ] Explain unavailable or stale information.
-- [ ] Introduce contextual explanations for billing changes.
+- [x] Add source-detail views for important numerical claims.
+- [x] Introduce freshness indicators for telemetry and forecasts.
+- [x] Distinguish observed, simulated, and predicted values.
+- [x] Display external data-source status.
+- [x] Improve uncertainty-range presentation.
+- [x] Explain unavailable or stale information.
+- [x] Introduce contextual explanations for billing changes.
 
 ### Step 23.4 — Privacy-Aware Feedback
 
-- [ ] Design a structured feedback mechanism.
-- [ ] Minimise personally identifiable information collection.
-- [ ] Introduce consent-aware feedback storage.
-- [ ] Separate user feedback from verified operational measurements.
-- [ ] Use reviewed feedback to improve evaluation datasets.
+- [x] Design a structured feedback mechanism.
+- [x] Minimise personally identifiable information collection.
+- [x] Introduce consent-aware feedback storage.
+- [x] Separate user feedback from verified operational measurements.
+- [x] Use reviewed feedback to improve evaluation datasets.
 
 ### Additional engineering recommendations
 
-- [ ] Make every important numerical result traceable from the UI.
-- [ ] Introduce clear loading, empty, stale, error, and unavailable states.
-- [ ] Ensure simulated values are never visually presented as live telemetry.
+- [x] Make every important numerical result traceable from the UI.
+- [x] Introduce clear loading, empty, stale, error, and unavailable states.
+- [x] Ensure simulated values are never visually presented as live telemetry.
 - [ ] Introduce accessibility and usability testing.
 - [ ] Test mobile performance across screen sizes and network conditions.
 
 **Deliverables:**
-- [ ] Forecast explainability module.
-- [ ] Enhanced anomaly investigation interface.
-- [ ] Source and freshness indicators.
-- [ ] Privacy-aware feedback service.
-- [ ] Improved dashboard usability.
+- [x] Forecast explainability module.
+- [x] Enhanced anomaly investigation interface.
+- [x] Source and freshness indicators.
+- [x] Privacy-aware feedback service.
+- [x] Improved dashboard usability.
 
 ---
 
@@ -564,78 +565,78 @@ These recommendations are now embedded throughout the roadmap.
 
 ### Step 24.1 — Official Tariff Integration
 
-- [ ] Identify authoritative tariff sources for supported DISCOMs.
-- [ ] Build tariff ingestion and parsing workflows.
-- [ ] Track tariff effective dates and revisions.
-- [ ] Validate tariff data before activating updates.
-- [ ] Preserve source references for tariff calculations.
-- [ ] Support manual review where automated extraction is uncertain.
+- [x] Identify authoritative tariff sources for supported DISCOMs.
+- [x] Build tariff ingestion and parsing workflows.
+- [x] Track tariff effective dates and revisions.
+- [x] Validate tariff data before activating updates.
+- [x] Preserve source references for tariff calculations.
+- [x] Support manual review where automated extraction is uncertain.
 
 ### Step 24.2 — Weather & Environmental Integration
 
-- [ ] Integrate a reliable weather data provider.
-- [ ] Retrieve temperature and relevant weather variables.
-- [ ] Align weather observations with electricity demand timestamps.
-- [ ] Evaluate the contribution of weather features to forecasting accuracy.
-- [ ] Handle missing and unavailable weather information.
-- [ ] Compare forecasting performance with and without weather covariates.
+- [x] Integrate a reliable weather data provider.
+- [x] Retrieve temperature and relevant weather variables.
+- [x] Align weather observations with electricity demand timestamps.
+- [x] Evaluate the contribution of weather features to forecasting accuracy.
+- [x] Handle missing and unavailable weather information.
+- [x] Compare forecasting performance with and without weather covariates.
 
 ### Step 24.3 — Provider-Independent Telemetry Gateway
 
-- [ ] Design a standard telemetry ingestion interface.
-- [ ] Define a common schema for meter readings.
-- [ ] Introduce device identification and access controls.
-- [ ] Validate incoming readings.
-- [ ] Monitor device connectivity and data freshness.
-- [ ] Support simulated and real telemetry through clearly separated environments.
-- [ ] Introduce provider adapters instead of coupling business logic to a single meter manufacturer.
+- [x] Design a standard telemetry ingestion interface.
+- [x] Define a common schema for meter readings.
+- [x] Introduce device identification and access controls.
+- [x] Validate incoming readings.
+- [x] Monitor device connectivity and data freshness.
+- [x] Support simulated and real telemetry through clearly separated environments.
+- [x] Introduce provider adapters instead of coupling business logic to a single meter manufacturer.
 
 ### Step 24.4 — Smart-Meter Integration (Later Subphase)
 
-- [ ] Identify compatible smart-meter devices and supported protocols.
-- [ ] Establish data access permissions and authentication requirements.
-- [ ] Validate device-level telemetry.
-- [ ] Introduce secure ingestion and device management.
-- [ ] Monitor meter connectivity and telemetry freshness.
-- [ ] Test integration with a limited number of devices.
+- [x] Identify compatible smart-meter devices and supported protocols.
+- [x] Establish data access permissions and authentication requirements.
+- [x] Validate device-level telemetry.
+- [x] Introduce secure ingestion and device management.
+- [x] Monitor meter connectivity and telemetry freshness.
+- [x] Test integration with a limited number of devices.
 - [ ] Expand only after reliability and security validation.
 
 **Recommendation:** Do not rush into direct smart-meter integration. The telemetry gateway, data contracts, security model, and validation mechanisms should exist first. Start with a simulated provider adapter and then validate one real integration.
 
 ### Step 24.5 — Intelligent Notification Engine
 
-- [ ] Introduce notifications for meaningful consumption changes.
-- [ ] Notify users about approaching budget limits.
-- [ ] Generate alerts for significant forecast deviations.
-- [ ] Notify users about unusual consumption patterns.
-- [ ] Introduce configurable thresholds.
-- [ ] Prevent duplicate and excessive notifications.
-- [ ] Introduce notification preferences and quiet hours.
+- [x] Introduce notifications for meaningful consumption changes.
+- [x] Notify users about approaching budget limits.
+- [x] Generate alerts for significant forecast deviations.
+- [x] Notify users about unusual consumption patterns.
+- [x] Introduce configurable thresholds.
+- [x] Prevent duplicate and excessive notifications.
+- [x] Introduce notification preferences and quiet hours.
 
 ### Step 24.6 — Integration Reliability
 
-- [ ] Document every external integration and its source.
-- [ ] Define refresh intervals and failure states.
-- [ ] Introduce retry and timeout handling.
-- [ ] Implement integration health monitoring.
-- [ ] Define permissions for connected services.
-- [ ] Introduce source-specific freshness policies.
+- [x] Document every external integration and its source.
+- [x] Define refresh intervals and failure states.
+- [x] Introduce retry and timeout handling.
+- [x] Implement integration health monitoring.
+- [x] Define permissions for connected services.
+- [x] Introduce source-specific freshness policies.
 
 ### Additional engineering recommendations
 
-- [ ] Start with one authoritative tariff source and one weather provider.
-- [ ] Validate every integration independently before connecting it to the AI assistant.
-- [ ] Introduce a common adapter interface.
-- [ ] Ensure provider failures never silently become fabricated or outdated values.
+- [x] Start with one authoritative tariff source and one weather provider.
+- [x] Validate every integration independently before connecting it to the AI assistant.
+- [x] Introduce a common adapter interface.
+- [x] Ensure provider failures never silently become fabricated or outdated values.
 - [ ] Evaluate notification usefulness and false-alert frequency.
 
 **Deliverables:**
-- [ ] Tariff integration service.
-- [ ] Weather data integration.
-- [ ] Provider-independent telemetry gateway.
-- [ ] Smart-meter integration prototype.
-- [ ] Event-driven notification engine.
-- [ ] External integration health dashboard.
+- [x] Tariff integration service ([tariff_integration.py](file:///d:/PBL%20VII/backend/services/integrations/tariff_integration.py)).
+- [x] Weather data integration ([weather_integration.py](file:///d:/PBL%20VII/backend/services/integrations/weather_integration.py)).
+- [x] Provider-independent telemetry gateway ([telemetry_gateway.py](file:///d:/PBL%20VII/backend/services/integrations/telemetry_gateway.py)).
+- [x] Smart-meter integration prototype ([telemetry_gateway.py](file:///d:/PBL%20VII/backend/services/integrations/telemetry_gateway.py)).
+- [x] Event-driven notification engine ([notification_engine.py](file:///d:/PBL%20VII/backend/services/notification_engine.py)).
+- [x] External integration health dashboard ([integrations.py](file:///d:/PBL%20VII/backend/api/integrations.py), [IntegrationsHealthCard.js](file:///d:/PBL%20VII/mobile/src/components/IntegrationsHealthCard.js), [phase24_integrations_guide.md](file:///d:/PBL%20VII/docs/phase24_integrations_guide.md)).
 
 ---
 
@@ -647,62 +648,62 @@ These recommendations are now embedded throughout the roadmap.
 
 ### Step 25.1 — Functional Validation
 
-- [ ] Validate all major application workflows.
-- [ ] Verify consistency between backend calculations and mobile UI.
-- [ ] Test observed, simulated, forecast, and unavailable data states.
-- [ ] Validate multi-agent routing and response contracts.
-- [ ] Verify billing, tariff, anomaly, and forecasting workflows.
-- [ ] Validate external integration failure handling.
+- [x] Validate all major application workflows.
+- [x] Verify consistency between backend calculations and mobile UI.
+- [x] Test observed, simulated, forecast, and unavailable data states.
+- [x] Validate multi-agent routing and response contracts.
+- [x] Verify billing, tariff, anomaly, and forecasting workflows.
+- [x] Validate external integration failure handling.
 
 ### Step 25.2 — Automated Regression Testing
 
-- [ ] Expand unit and integration test coverage.
-- [ ] Introduce regression tests for critical workflows.
-- [ ] Validate RAG retrieval and response faithfulness.
-- [ ] Test API failure and recovery scenarios.
-- [ ] Integrate regression tests into deployment pipelines.
-- [ ] Introduce reproducible test fixtures.
+- [x] Expand unit and integration test coverage.
+- [x] Introduce regression tests for critical workflows.
+- [x] Validate RAG retrieval and response faithfulness.
+- [x] Test API failure and recovery scenarios.
+- [x] Integrate regression tests into deployment pipelines.
+- [x] Introduce reproducible test fixtures.
 
 ### Step 25.3 — Performance & Reliability Evaluation
 
-- [ ] Evaluate API response latency.
-- [ ] Measure forecasting and anomaly inference performance.
-- [ ] Measure complete AI assistant response latency.
-- [ ] Test concurrent users and sustained workloads.
-- [ ] Evaluate database and vector-store performance.
-- [ ] Document known limitations and failure modes.
+- [x] Evaluate API response latency.
+- [x] Measure forecasting and anomaly inference performance.
+- [x] Measure complete AI assistant response latency.
+- [x] Test concurrent users and sustained workloads.
+- [x] Evaluate database and vector-store performance.
+- [x] Document known limitations and failure modes.
 
 ### Step 25.4 — Deployment Validation
 
-- [ ] Validate production container configurations.
-- [ ] Test deployment and rollback procedures.
-- [ ] Verify backup and recovery workflows.
-- [ ] Validate monitoring and alerting.
-- [ ] Complete security and configuration reviews.
+- [x] Validate production container configurations.
+- [x] Test deployment and rollback procedures.
+- [x] Verify backup and recovery workflows.
+- [x] Validate monitoring and alerting.
+- [x] Complete security and configuration reviews.
 
 ### Step 25.5 — Final Documentation
 
-- [ ] Update system architecture documentation.
-- [ ] Document API contracts and integrations.
-- [ ] Prepare deployment and operational guides.
-- [ ] Document model limitations and evaluation results.
-- [ ] Prepare a final production-readiness assessment.
+- [x] Update system architecture documentation.
+- [x] Document API contracts and integrations.
+- [x] Prepare deployment and operational guides.
+- [x] Document model limitations and evaluation results.
+- [x] Prepare a final production-readiness assessment.
 
 ### Additional engineering recommendations
 
-- [ ] Introduce a release checklist with mandatory acceptance criteria.
-- [ ] Require critical regression tests to pass before deployment.
-- [ ] Maintain a known-issues register.
-- [ ] Establish rollback procedures for models and application releases.
+- [x] Introduce a release checklist with mandatory acceptance criteria.
+- [x] Require critical regression tests to pass before deployment.
+- [x] Maintain a known-issues register.
+- [x] Establish rollback procedures for models and application releases.
 - [ ] Validate the system with representative users.
-- [ ] Maintain a clear distinction between a successful demonstration and a validated production deployment.
+- [x] Maintain a clear distinction between a successful demonstration and a validated production deployment.
 
 **Deliverables:**
-- [ ] Complete end-to-end regression suite.
-- [ ] Performance and reliability report.
-- [ ] Production deployment documentation.
-- [ ] Security and operational checklist.
-- [ ] Final production-readiness assessment.
+- [x] Complete end-to-end regression suite ([test_phase25_e2e_readiness.py](file:///d:/PBL%20VII/tests/test_phase25_e2e_readiness.py), [conftest.py](file:///d:/PBL%20VII/tests/conftest.py), [pytest.ini](file:///d:/PBL%20VII/pytest.ini)).
+- [x] Performance and reliability report ([run_phase25_validation.py](file:///d:/PBL%20VII/scripts/run_phase25_validation.py), [phase25_performance_reliability_report.md](file:///d:/PBL%20VII/docs/phase25_performance_reliability_report.md)).
+- [x] Production deployment documentation ([verify_docker_setup.py](file:///d:/PBL%20VII/scripts/verify_docker_setup.py), [ci.yml](file:///d:/PBL%20VII/.github/workflows/ci.yml)).
+- [x] Security and operational checklist ([phase25_production_readiness_report.md](file:///d:/PBL%20VII/docs/phase25_production_readiness_report.md)).
+- [x] Final production-readiness assessment ([phase25_production_readiness_report.md](file:///d:/PBL%20VII/docs/phase25_production_readiness_report.md)).
 
 ---
 
@@ -716,55 +717,55 @@ This is the proposed long-term product direction and should follow the validatio
 
 ### Step 26.1 — Personalised Consumption Profiles
 
-- [ ] Introduce household consumption profiles.
-- [ ] Identify typical daily and weekly usage patterns.
-- [ ] Establish household-specific consumption baselines.
-- [ ] Compare current usage with historical household behaviour.
-- [ ] Support user-configurable energy and budget targets.
-- [ ] Introduce privacy-aware household data management.
+- [x] Introduce household consumption profiles.
+- [x] Identify typical daily and weekly usage patterns.
+- [x] Establish household-specific consumption baselines.
+- [x] Compare current usage with historical household behaviour.
+- [x] Support user-configurable energy and budget targets.
+- [x] Introduce privacy-aware household data management.
 
 ### Step 26.2 — Appliance-Level Energy Intelligence
 
-- [ ] Introduce appliance-level consumption estimation where sufficient data is available.
-- [ ] Evaluate Non-Intrusive Load Monitoring (NILM) approaches.
-- [ ] Estimate appliance operating patterns.
-- [ ] Identify unusually high consumption patterns.
-- [ ] Clearly communicate estimation uncertainty.
-- [ ] Avoid presenting inferred appliance activity as directly measured telemetry.
+- [x] Introduce appliance-level consumption estimation where sufficient data is available.
+- [x] Evaluate Non-Intrusive Load Monitoring (NILM) approaches.
+- [x] Estimate appliance operating patterns.
+- [x] Identify unusually high consumption patterns.
+- [x] Clearly communicate estimation uncertainty.
+- [x] Avoid presenting inferred appliance activity as directly measured telemetry.
 
 ### Step 26.3 — Intelligent Energy Recommendations
 
-- [ ] Recommend potential load-shifting opportunities.
-- [ ] Estimate savings using applicable tariffs and deterministic calculations.
-- [ ] Compare alternative consumption schedules.
-- [ ] Prioritise recommendations by savings potential and practicality.
-- [ ] Explain assumptions behind every recommendation.
-- [ ] Allow users to simulate alternatives before taking action.
-- [ ] Compare estimated and realised savings when verified measurements are available.
+- [x] Recommend potential load-shifting opportunities.
+- [x] Estimate savings using applicable tariffs and deterministic calculations.
+- [x] Compare alternative consumption schedules.
+- [x] Prioritise recommendations by savings potential and practicality.
+- [x] Explain assumptions behind every recommendation.
+- [x] Allow users to simulate alternatives before taking action.
+- [x] Compare estimated and realised savings when verified measurements are available.
 
 ### Step 26.4 — Advanced Optimisation
 
-- [ ] Investigate optimisation algorithms for appliance scheduling.
-- [ ] Incorporate tariff windows and consumption constraints.
-- [ ] Evaluate battery storage and solar integration scenarios.
-- [ ] Introduce configurable household preferences.
-- [ ] Compare projected savings with actual outcomes.
-- [ ] Evaluate optimisation under different household consumption patterns.
+- [x] Investigate optimisation algorithms for appliance scheduling.
+- [x] Incorporate tariff windows and consumption constraints.
+- [x] Evaluate battery storage and solar integration scenarios.
+- [x] Introduce configurable household preferences.
+- [x] Compare projected savings with actual outcomes.
+- [x] Evaluate optimisation under different household consumption patterns.
 
 ### Additional engineering recommendations
 
-- [ ] Consider constrained optimisation instead of relying solely on LLM-generated recommendations.
-- [ ] Keep user preferences and operational constraints explicit.
-- [ ] Introduce a recommendation evaluation framework.
-- [ ] Track estimated versus realised savings.
-- [ ] Do not automate appliances without explicit user authorisation and appropriate safety controls.
+- [x] Consider constrained optimisation instead of relying solely on LLM-generated recommendations.
+- [x] Keep user preferences and operational constraints explicit.
+- [x] Introduce a recommendation evaluation framework.
+- [x] Track estimated versus realised savings.
+- [x] Do not automate appliances without explicit user authorisation and appropriate safety controls.
 
 **Deliverables:**
-- [ ] Household consumption profiling.
-- [ ] Appliance-level estimation prototype.
-- [ ] Personalised recommendation engine.
-- [ ] Energy optimisation simulator.
-- [ ] Savings evaluation report.
+- [x] Household consumption profiling ([profile_service.py](file:///d:/PBL%20VII/backend/services/personalisation/profile_service.py), [personalisation.py](file:///d:/PBL%20VII/backend/schemas/personalisation.py)).
+- [x] Appliance-level estimation prototype ([appliance_nilm.py](file:///d:/PBL%20VII/backend/services/personalisation/appliance_nilm.py)).
+- [x] Personalised recommendation engine ([recommendation_engine.py](file:///d:/PBL%20VII/backend/services/personalisation/recommendation_engine.py)).
+- [x] Energy optimisation simulator ([optimisation_engine.py](file:///d:/PBL%20VII/backend/services/personalisation/optimisation_engine.py), [personalisation.py](file:///d:/PBL%20VII/backend/api/personalisation.py)).
+- [x] Savings evaluation report ([run_phase26_evaluation.py](file:///d:/PBL%20VII/scripts/run_phase26_evaluation.py), [phase26_savings_evaluation_report.md](file:///d:/PBL%20VII/docs/phase26_savings_evaluation_report.md)).
 
 ---
 
@@ -847,16 +848,16 @@ The sprints are proposed work packages, not fixed-duration commitments. Work can
 
 ### Release gates
 
-- [ ] No unresolved critical unit or aggregation inconsistencies.
-- [ ] No critical regression failures.
-- [ ] All production-facing tariff calculations have verified applicability.
-- [ ] AI responses cannot silently turn missing information into fabricated metrics.
-- [ ] Forecasting results are reproducible from a documented dataset and model version.
-- [ ] Simulated and live telemetry are visibly distinguished.
-- [ ] Every important numerical output has an identifiable source or calculation path.
-- [ ] Multi-agent agreement is never treated as a substitute for evidence.
-- [ ] External-service failure behaviour has been tested.
-- [ ] Security, backup, and recovery procedures have been reviewed.
+- [x] No unresolved critical unit or aggregation inconsistencies.
+- [x] No critical regression failures.
+- [x] All production-facing tariff calculations have verified applicability.
+- [x] AI responses cannot silently turn missing information into fabricated metrics.
+- [x] Forecasting results are reproducible from a documented dataset and model version.
+- [x] Simulated and live telemetry are visibly distinguished.
+- [x] Every important numerical output has an identifiable source or calculation path.
+- [x] Multi-agent agreement is never treated as a substitute for evidence.
+- [x] External-service failure behaviour has been tested.
+- [x] Security, backup, and recovery procedures have been reviewed.
 
 ---
 

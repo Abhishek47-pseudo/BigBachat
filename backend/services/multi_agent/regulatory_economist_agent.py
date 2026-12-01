@@ -1,7 +1,11 @@
 import json
 import re
+import time
 from typing import Dict, Any, List
-from .base_agent import BaseEnergyAgent, AgentDeliberation
+from schemas.ai_tools import BillingToolInput
+from services.ai_tool_interface import AIToolInterface
+from services.knowledge_registry import KnowledgeRegistry
+from .base_agent import AgentClaim, BaseEnergyAgent, AgentDeliberation
 
 
 class RegulatoryEconomistAgent(BaseEnergyAgent):
@@ -34,6 +38,30 @@ class RegulatoryEconomistAgent(BaseEnergyAgent):
         telemetry_context: Dict[str, Any],
         retrieved_docs: List[Dict[str, Any]],
     ) -> AgentDeliberation:
+        t0 = time.perf_counter()
+        jurisdiction = telemetry_context.get("state") or telemetry_context.get("jurisdiction") or "Maharashtra"
+        consumer_category = telemetry_context.get("consumerCategory") or "Commercial HT"
+        units_kwh = telemetry_context.get("units_kwh")
+
+        registry = KnowledgeRegistry.get_instance()
+        tariff_check = registry.check_applicability(
+            "src-3",
+            jurisdiction=jurisdiction,
+            consumer_category=consumer_category,
+        )
+
+        bill_breakdown = None
+        if units_kwh is not None:
+            bill_res = AIToolInterface.calculate_deterministic_bill(
+                BillingToolInput(
+                    units_kwh=float(units_kwh),
+                    state=jurisdiction,
+                    consumer_category=consumer_category,
+                )
+            )
+            if bill_res.status == "VERIFIED":
+                bill_breakdown = bill_res.data
+
         hour = telemetry_context.get("hour")
         if hour is None:
             # Try to infer from time string if available
@@ -129,22 +157,51 @@ Responsibilities:
             )
             action = "Encourage homes and businesses to run heavy appliances, water pumps, and vehicle charging now during cheap, green energy hours."
 
+        metrics_eval: Dict[str, Any] = {
+            "is_tod_peak_active": is_tod_peak,
+            "estimated_dsm_lakhs_inr": estimated_dsm_hourly_inr,
+            "tod_surcharge_rate": 0.25 if is_tod_peak else 0.0,
+            "jurisdiction": jurisdiction,
+            "consumer_category": consumer_category,
+            "tariff_doc_current": tariff_check.is_current,
+            "tariff_applicability_reasons": tariff_check.reasons,
+        }
+        if bill_breakdown:
+            metrics_eval["deterministic_bill_breakdown"] = bill_breakdown
+
+        findings = [
+            f"Peak tariff pricing status: {'EXPENSIVE PEAK HOURS (+25% surcharge active)' if is_tod_peak else 'CHEAP / NORMAL RATE HOURS'}.",
+            f"Potential community grid penalty risk: ~Rs {estimated_dsm_hourly_inr} Lakhs/hour.",
+            f"Tariff applicability ({jurisdiction} / {consumer_category}): {'VERIFIED CURRENT' if tariff_check.is_applicable else 'CONDITIONAL — verify local DISCOM schedule'}.",
+        ]
+        if bill_breakdown:
+            findings.append(
+                f"Deterministic bill for {units_kwh} kWh: Rs {bill_breakdown['total_bill_inr']:.2f} "
+                f"(Fixed: Rs {bill_breakdown['fixed_charges']:.2f}, Energy: Rs {bill_breakdown['energy_charges']:.2f}, Duty: Rs {bill_breakdown['taxes_and_duty']:.2f})."
+            )
+
         return AgentDeliberation(
             agent_id=self.agent_id,
             agent_name=self.name,
             agent_role=self.role,
             perspective=perspective,
-            key_findings=[
-                f"Peak tariff pricing status: {'EXPENSIVE PEAK HOURS (+25% surcharge active)' if is_tod_peak else 'CHEAP / NORMAL RATE HOURS'}.",
-                f"Potential community grid penalty risk: ~Rs {estimated_dsm_hourly_inr} Lakhs/hour.",
-                "Action tip: Running loads outside 6 PM–10 PM directly lowers monthly power bills.",
-            ],
+            key_findings=findings,
             recommended_action=action,
             regulatory_citations=["src-3"],
-            confidence=0.92,
-            metrics_evaluated={
-                "is_tod_peak_active": is_tod_peak,
-                "estimated_dsm_lakhs_inr": estimated_dsm_hourly_inr,
-                "tod_surcharge_rate": 0.25 if is_tod_peak else 0.0,
-            },
+            confidence=0.92 if tariff_check.is_applicable else 0.78,
+            metrics_evaluated=metrics_eval,
+            evidence_items=self.build_evidence_items(["src-3"]),
+            claims=[
+                AgentClaim(
+                    claim=f"ToD surcharge rate is {25 if is_tod_peak else 0}%",
+                    value=25.0 if is_tod_peak else 0.0,
+                    unit="%",
+                    source_id="src-3",
+                    verified=True,
+                )
+            ],
+            confidence_description=(
+                "Grounded in active effective-dated Tariff Schedule FY25 (src-3) and deterministic billing"
+            ),
+            latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )

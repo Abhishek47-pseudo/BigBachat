@@ -1,7 +1,8 @@
 import json
 import re
+import time
 from typing import Dict, Any, List
-from .base_agent import BaseEnergyAgent, AgentDeliberation
+from .base_agent import AgentClaim, BaseEnergyAgent, AgentDeliberation
 
 
 class RevenueTamperAgent(BaseEnergyAgent):
@@ -27,12 +28,29 @@ class RevenueTamperAgent(BaseEnergyAgent):
             assigned_doc_ids=["src-4", "src-6"],
         )
 
+    @staticmethod
+    def evaluate_detection_rates(
+        predictions: List[bool], ground_truth: List[bool]
+    ) -> Dict[str, float]:
+        """Track false-positive and false-negative rates for tamper investigation."""
+        if not predictions or len(predictions) != len(ground_truth):
+            return {"false_positive_rate": 0.0, "false_negative_rate": 0.0}
+        fp = sum(1 for p, g in zip(predictions, ground_truth) if p and not g)
+        fn = sum(1 for p, g in zip(predictions, ground_truth) if not p and g)
+        neg = sum(1 for g in ground_truth if not g)
+        pos = sum(1 for g in ground_truth if g)
+        return {
+            "false_positive_rate": round(fp / max(neg, 1), 4),
+            "false_negative_rate": round(fn / max(pos, 1), 4),
+        }
+
     def deliberate(
         self,
         query: str,
         telemetry_context: Dict[str, Any],
         retrieved_docs: List[Dict[str, Any]],
     ) -> AgentDeliberation:
+        t0 = time.perf_counter()
         v_raw = telemetry_context.get("voltage")
         voltage = float(v_raw) if v_raw is not None else 230.0
 
@@ -115,13 +133,15 @@ Responsibilities:
         findings = []
         citations = ["src-4"]
         if bypass_risk:
+            citations = ["src-4", "src-6"]
             perspective = (
-                f"Urgent safety check needed on meter {meter_id}: Electricity is live at {voltage:.1f}V, but the meter reads {power_kw:.2f} kW. "
-                f"This means power is passing through unrecorded, possibly due to loose wiring, a faulty connection, or a bypass defect."
+                f"Investigation signal on meter {meter_id}: Electricity is live at {voltage:.1f}V, but active load reads {power_kw:.2f} kW. "
+                f"Per BIS IS 16444 [src-6], this is an unusual consumption signal (not confirmed fraud) that may stem from loose wiring, "
+                f"a neutral fault, or potential meter bypass and requires authorized field inspection."
             )
-            action = f"Request an authorized technician visit for meter {meter_id} to ensure wiring safety and prevent unexpected retroactive bills."
-            findings.append("Power is active but not registering on the counter.")
-            findings.append("Safety risk: Wiring or meter sensor needs inspection.")
+            action = f"Schedule human field inspection for meter {meter_id} before making any revenue/fraud determination."
+            findings.append("Unusual consumption signal: live bus voltage with near-zero active load.")
+            findings.append("Human review required: anomaly signal is not proof of theft without field verification.")
         elif voltage_abnormal:
             perspective = (
                 f"Meter {meter_id} detected voltage of {voltage:.1f}V, which is outside the safe 216V–244V range. "
@@ -144,6 +164,17 @@ Responsibilities:
             action = "No issues detected. Continue following smart usage habits to keep bills low."
             findings.append("Safe voltage and efficient power flow verified.")
 
+        classification = (
+            "SUSPECTED_ANOMALY_REQUIRES_HUMAN_REVIEW"
+            if bypass_risk
+            else ("POWER_QUALITY_WARNING" if (voltage_abnormal or pf_penalty) else "NORMAL")
+        )
+        conf_desc = (
+            "Moderate-High signal confidence (requires field inspection to confirm cause)"
+            if bypass_risk
+            else "High confidence based on CEA Section 5.3 voltage and power-factor thresholds"
+        )
+
         return AgentDeliberation(
             agent_id=self.agent_id,
             agent_name=self.name,
@@ -152,12 +183,27 @@ Responsibilities:
             key_findings=findings,
             recommended_action=action,
             regulatory_citations=citations,
-            confidence=0.91,
+            confidence=0.86 if bypass_risk else 0.91,
             metrics_evaluated={
                 "voltage_v": voltage,
                 "voltage_compliant": not voltage_abnormal,
                 "power_factor": pf,
                 "pf_penalty_triggered": pf_penalty,
                 "bypass_tamper_flag": bypass_risk,
+                "classification": classification,
+                "confirmed_fraud": False,
             },
+            evidence_items=self.build_evidence_items(citations),
+            claims=[
+                AgentClaim(
+                    claim=f"Meter voltage is {voltage:.1f} V and power factor is {pf:.2f}",
+                    value=voltage,
+                    unit="V",
+                    source_id=f"meter:{meter_id}",
+                    verified=True,
+                )
+            ],
+            requires_human_review=bypass_risk,
+            confidence_description=conf_desc,
+            latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
