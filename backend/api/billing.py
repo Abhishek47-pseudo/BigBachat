@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from sqlalchemy.orm import Session
-from database import get_db
+from config.settings import get_settings
+from database import User, get_db
+from security.user_auth import get_optional_user, verify_meter_access
 from services.billing_service import (
     estimate_monthly_bill,
     simulate_tariff_impact,
@@ -32,6 +34,7 @@ class BillingSimulationRequest(BaseModel):
 def get_billing_estimate(
     meter_id: str = Query("MTR-001", description="Smart Meter Hardware ID"),
     budget_cap: float = Query(2500.0, description="Configurable monthly budget ceiling in ₹"),
+    user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """
@@ -39,6 +42,12 @@ def get_billing_estimate(
     calculate Time-of-Day (ToD) surcharges & appliance shifting savings,
     and alert when exceeding budget ceilings.
     """
+    cfg = get_settings()
+    if user is not None:
+        verify_meter_access(db, user, meter_id)
+    elif cfg.is_production or cfg.auth_enabled or not cfg.demo_mode_enabled:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
     return estimate_monthly_bill(
         meter_id=meter_id,
         db=db,

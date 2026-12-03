@@ -1,0 +1,86 @@
+{
+  "HH-001": {
+    "household_id": "HH-001",
+    "archetype": "standard_residential",
+    "occupants": 3,
+    "has_ac": true,
+    "has_geyser": true,
+    "has_ev": false,
+    "has_solar": false,
+    "targets": {
+      "monthly_kwh_target": 300.0,
+      "monthly_budget_inr": 2500.0,
+      "peak_hour_share_max_pct": 25.0
+    },
+    "preferences": {
+      "comfort_priority": "balanced",
+      "quiet_hours_start": 22,
+      "quiet_hours_end": 7,
+      "cost_weight": 0.7,
+      "carbon_weight": 0.3,
+      "tariff_key": "MAHARASHTRA_MSEDCL_DOMESTIC",
+      "tod_opted_in": true,
+      "automation_authorized": false
+    },
+    "privacy": {
+      "consent_granted": true,
+      "anonymise_in_benchmarks": true,
+      "retention_days": 90,
+      "allow_appliance_disaggregation": true
+    },
+    "baseline": {
+      "hourly_avg_kwh": [
+        0.25,
+        0.22,
+        0.2,
+        0.2,
+        0.22,
+        0.3,
+        0.55,
+        0.75,
+        0.65,
+        0.45,
+        0.4,
+        0.4,
+        0.45,
+        0.45,
+        0.4,
+        0.45,
+        0.55,
+        0.75,
+        1.05,
+        1.25,
+        1.2,
+        1.0,
+        0.65,
+        0.35
+      ],
+      "weekday_avg_daily_kwh": 13.14,
+      "weekend_avg_daily_kwh": 14.191,
+      "monthly_baseline_kwh": 403.21,
+      "peak_hours": [
+        7,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "off_peak_hours": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11,
+        14,
+        23
+      ],
+      "sample_days": 0,
+      "data_sufficiency": "insufficient"
+    },
+    "updated_at": "2026-12-01T18:31:38.456121+00:00"
+  }
+}

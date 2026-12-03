@@ -6,13 +6,17 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import Header from '../components/Header';
 import SystemBanners from '../components/SystemBanners';
 import MetricCard from '../components/MetricCard';
 import SparklineChart from '../components/SparklineChart';
+import InteractiveEnergyChart from '../components/InteractiveEnergyChart';
+import ExplainThisModal from '../components/ExplainThisModal';
 import BillEstimatorCard from '../components/BillEstimatorCard';
 import EcoGamificationCard from '../components/EcoGamificationCard';
 import IntegrationsHealthCard from '../components/IntegrationsHealthCard';
@@ -28,8 +32,12 @@ import {
   acknowledgeNotification,
 } from '../services/api';
 
-export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, onAskAssistant }) {
+export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, onAskAssistant, onOpenProfile }) {
   const { theme, isLoadingSkeleton } = useTheme();
+  const { activeHousehold, activeMeterId, isDemoMode } = useAuth();
+  const { width: winWidth } = useWindowDimensions();
+  const isTablet = winWidth >= 768;
+  const [explainTopic, setExplainTopic] = useState(null);
   const [kpiData, setKpiData] = useState(KPI_DATA);
   const [sparklineData, setSparklineData] = useState(() => (typeof getSparkline24H === 'function' ? getSparkline24H() : SPARKLINE_24H));
   const [alertsData, setAlertsData] = useState(RECENT_ALERTS);
@@ -41,11 +49,12 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
 
   const fetchLiveData = async () => {
     try {
+      const targetMeter = activeMeterId || (isDemoMode ? 'MTR-001' : null);
       const [metricsRes, historyRes, alertsRes, trustRes, healthRes, notifRes] = await Promise.allSettled([
         getGridMetrics(),
         getDemandHistory(),
-        getAlerts(),
-        getTrustDashboardStatus('MTR-001'),
+        getAlerts(50, targetMeter),
+        targetMeter ? getTrustDashboardStatus(targetMeter) : Promise.resolve(null),
         getIntegrationsHealth(),
         getNotifications(true),
       ]);
@@ -126,8 +135,9 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
     <View style={[styles.container, { backgroundColor: theme.bg }]}>
       <Header
         title="BigBachat"
-        lastUpdated={lastUpdated}
+        lastUpdated={activeHousehold ? `${activeHousehold.name} • ${lastUpdated}` : lastUpdated}
         showStatus={true}
+        onOpenProfile={onOpenProfile}
       />
       <SystemBanners onRefresh={onRefresh} />
 
@@ -150,11 +160,20 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
           {/* Section: Operational KPI Grid (2 x 2) */}
           <View style={styles.sectionHeaderRow}>
             <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-              LIVE COMMUNITY POWER & SAVINGS
+              {isTablet ? 'TABLET DASHBOARD EXPLORER • LIVE POWER & SAVINGS' : 'LIVE COMMUNITY POWER & SAVINGS'}
             </Text>
-            <View style={styles.liveBadge}>
-              <View style={[styles.pulseDot, { backgroundColor: theme.success }]} />
-              <Text style={[styles.liveBadgeText, { color: theme.success }]}>Live Eco-Tracker</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity
+                onPress={() => setExplainTopic('consumption')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: theme.accentSoft }}
+              >
+                <Ionicons name="help-circle-outline" size={14} color={theme.accent} />
+                <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '700' }}>Explain This</Text>
+              </TouchableOpacity>
+              <View style={styles.liveBadge}>
+                <View style={[styles.pulseDot, { backgroundColor: theme.success }]} />
+                <Text style={[styles.liveBadgeText, { color: theme.success }]}>Live Eco-Tracker</Text>
+              </View>
             </View>
           </View>
 
@@ -249,6 +268,19 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
 
             <SparklineChart data={sparklineData} height={140} />
           </View>
+
+          {/* Section: Interactive Consumption Explorer (Line / Bar / Pie + Explain This) */}
+          <InteractiveEnergyChart
+            title="Interactive Consumption & Appliance Breakdown"
+            points={sparklineData}
+            onExplain={() => setExplainTopic('appliances')}
+          />
+
+          <ExplainThisModal
+            visible={!!explainTopic}
+            topic={explainTopic || 'consumption'}
+            onClose={() => setExplainTopic(null)}
+          />
 
           {/* Section: Phase 23 Trust & Freshness Status */}
           {trustStatus && (

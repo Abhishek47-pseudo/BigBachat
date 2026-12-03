@@ -7,8 +7,9 @@ import { useTheme } from '../theme/ThemeContext';
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'grid-outline', activeIcon: 'grid' },
   { id: 'forecast', label: 'Outlook', icon: 'trending-up-outline', activeIcon: 'trending-up' },
-  { id: 'assistant', label: 'Assistant', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles', isProminent: true },
-  { id: 'anomalies', label: 'Spike Alerts', icon: 'alert-circle-outline', activeIcon: 'alert-circle' },
+  { id: 'assistant', label: 'Coach', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles', isProminent: true },
+  { id: 'anomalies', label: 'Alerts', icon: 'alert-circle-outline', activeIcon: 'alert-circle' },
+  { id: 'journey', label: 'Journey', icon: 'trophy-outline', activeIcon: 'trophy' },
 ];
 
 export default function TabBar({ activeTab, onTabSelect }) {

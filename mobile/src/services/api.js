@@ -1,5 +1,13 @@
 import { Platform } from 'react-native';
 import { toKwh } from '../utils/units';
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  getWebCsrfToken,
+  saveTokens,
+  setWebCsrfToken,
+} from './tokenStorage';
 
 // Default backend URL:
 // 1. Process environment override (EXPO_PUBLIC_API_URL)
@@ -927,7 +935,7 @@ export async function getPersonalisedRecommendations(householdId = 'HH-001') {
 }
 
 export async function simulateOptimisedSchedule(payload) {
-  const res = await fetch(`${API_BASE_URL}/personalisation/optimise`, {
+  const res = await authFetch(`${API_BASE_URL}/personalisation/optimise`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -935,6 +943,347 @@ export async function simulateOptimisedSchedule(payload) {
   if (!res.ok) throw new Error(`Status ${res.status}`);
   return await res.json();
 }
+
+// ============================================================================
+// Authenticated Fetch & Token Rotation Wrapper
+// ============================================================================
+
+let _refreshInFlight = null;
+
+async function _rotateAuthTokens() {
+  if (_refreshInFlight) return _refreshInFlight;
+  _refreshInFlight = (async () => {
+    try {
+      const refreshToken = await getRefreshToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (Platform.OS === 'web') {
+        headers['X-Client-Type'] = 'web';
+      }
+      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
+      });
+      if (!res.ok) {
+        await clearTokens();
+        return false;
+      }
+      const data = await res.json();
+      await saveTokens({
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        csrfToken: data.csrf_token,
+      });
+      return true;
+    } catch (_e) {
+      return false;
+    } finally {
+      _refreshInFlight = null;
+    }
+  })();
+  return _refreshInFlight;
+}
+
+export async function authFetch(url, options = {}, _retried = false) {
+  const headers = { ...(options.headers || {}) };
+  const token = await getAccessToken();
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const method = (options.method || 'GET').toUpperCase();
+  if (Platform.OS === 'web') {
+    headers['X-Client-Type'] = 'web';
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+      const csrf = getWebCsrfToken();
+      if (csrf) headers['X-CSRF-Token'] = csrf;
+    }
+  }
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+  if (res.status === 401 && !_retried) {
+    const refreshed = await _rotateAuthTokens();
+    if (refreshed) {
+      return authFetch(url, options, true);
+    }
+  }
+  return res;
+}
+
+async function _parseJsonOrThrow(res) {
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch (_e) {
+    data = { detail: text };
+  }
+  if (!res.ok) {
+    const msg = data?.detail || data?.message || `Request failed (${res.status})`;
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// ============================================================================
+// Consumer Authentication & Profile APIs
+// ============================================================================
+
+export async function registerUser({ fullName, email, password }) {
+  const res = await fetch(`${API_BASE_URL}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ full_name: fullName, email, password }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function verifyEmail(token) {
+  const res = await fetch(`${API_BASE_URL}/auth/verify-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function loginUser({ email, password }) {
+  const useCookies = Platform.OS === 'web';
+  const headers = { 'Content-Type': 'application/json' };
+  if (useCookies) headers['X-Client-Type'] = 'web';
+  const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify({
+      email,
+      password,
+      device_information: `${Platform.OS}-app`,
+      use_cookies: useCookies,
+    }),
+  });
+  const data = await _parseJsonOrThrow(res);
+  await saveTokens({
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    csrfToken: data.csrf_token,
+  });
+  if (data.csrf_token) setWebCsrfToken(data.csrf_token);
+  return data;
+}
+
+export async function logoutUser() {
+  const refreshToken = await getRefreshToken();
+  try {
+    await authFetch(`${API_BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
+    });
+  } finally {
+    await clearTokens();
+  }
+}
+
+export async function forgotPassword(email) {
+  const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function resetPassword(token, newPassword) {
+  const res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function changePassword(currentPassword, newPassword) {
+  const res = await authFetch(`${API_BASE_URL}/auth/change-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function getMe() {
+  const res = await authFetch(`${API_BASE_URL}/auth/me`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function updateMe(payload) {
+  const res = await authFetch(`${API_BASE_URL}/auth/me`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function getSessions() {
+  const res = await authFetch(`${API_BASE_URL}/auth/sessions`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function revokeSession(sessionId) {
+  const res = await authFetch(`${API_BASE_URL}/auth/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function exportUserData() {
+  const res = await authFetch(`${API_BASE_URL}/auth/export`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function deactivateAccount() {
+  const res = await authFetch(`${API_BASE_URL}/auth/deactivate`, { method: 'POST' });
+  const data = await _parseJsonOrThrow(res);
+  await clearTokens();
+  return data;
+}
+
+export async function deleteAccount() {
+  const res = await authFetch(`${API_BASE_URL}/auth/account`, { method: 'DELETE' });
+  const data = await _parseJsonOrThrow(res);
+  await clearTokens();
+  return data;
+}
+
+// ============================================================================
+// Households, Onboarding & Electricity Connections
+// ============================================================================
+
+export async function getDiscoms() {
+  const res = await fetch(`${API_BASE_URL}/households/discoms`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function createHousehold(payload) {
+  const res = await authFetch(`${API_BASE_URL}/households`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function listHouseholds() {
+  const res = await authFetch(`${API_BASE_URL}/households`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function getHousehold(householdId) {
+  const res = await authFetch(`${API_BASE_URL}/households/${encodeURIComponent(householdId)}`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function submitOnboardingStep(householdId, { step, skipped = false, data = null }) {
+  const res = await authFetch(`${API_BASE_URL}/households/${encodeURIComponent(householdId)}/onboarding/step`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ step, skipped, data }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function addHouseholdMember(householdId, { email, role }) {
+  const res = await authFetch(`${API_BASE_URL}/households/${encodeURIComponent(householdId)}/members`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, role }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function addElectricityConnection(householdId, payload) {
+  const res = await authFetch(`${API_BASE_URL}/households/${encodeURIComponent(householdId)}/connections`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function verifyElectricityConnection(householdId, connectionId, payload) {
+  const res = await authFetch(
+    `${API_BASE_URL}/households/${encodeURIComponent(householdId)}/connections/${encodeURIComponent(connectionId)}/verify`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }
+  );
+  return _parseJsonOrThrow(res);
+}
+
+export async function linkMeterToConnection(householdId, connectionId, meterId) {
+  const res = await authFetch(
+    `${API_BASE_URL}/households/${encodeURIComponent(householdId)}/connections/${encodeURIComponent(connectionId)}/link-meter`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ meter_id: meterId }),
+    }
+  );
+  return _parseJsonOrThrow(res);
+}
+
+// ============================================================================
+// Energy Journey (Gamification) & Energy Coach
+// ============================================================================
+
+export async function getEnergyJourney() {
+  const res = await authFetch(`${API_BASE_URL}/gamification/journey`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function recordJourneyEvent({ eventType, idempotencyKey = null, householdId = null, metadata = null }) {
+  const res = await authFetch(`${API_BASE_URL}/gamification/journey/event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      event_type: eventType,
+      idempotency_key: idempotencyKey,
+      household_id: householdId,
+      metadata,
+    }),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function getEnergyCoachBriefing(householdId = null) {
+  const qs = householdId ? `?household_id=${encodeURIComponent(householdId)}` : '';
+  const res = await authFetch(`${API_BASE_URL}/coach/briefing${qs}`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function recordRecommendationAction(householdId, payload) {
+  const res = await authFetch(`${API_BASE_URL}/personalisation/recommendations/${encodeURIComponent(householdId)}/action`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function getRecommendationHistory(householdId) {
+  const res = await authFetch(`${API_BASE_URL}/personalisation/recommendations/${encodeURIComponent(householdId)}/history`);
+  return _parseJsonOrThrow(res);
+}
+
 
 
 

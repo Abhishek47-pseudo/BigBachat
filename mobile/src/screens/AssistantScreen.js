@@ -16,9 +16,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import SourceCitationModal from '../components/SourceCitationModal';
 import { DOCUMENT_SOURCES, INITIAL_CHAT_MESSAGES } from '../data/mockData';
-import { sendChatMessage } from '../services/api';
+import { getEnergyCoachBriefing, recordJourneyEvent, sendChatMessage } from '../services/api';
 
 const AGENT_MODES = [
   { id: 'auto', label: 'Smart Auto', icon: 'flash' },
@@ -141,10 +142,12 @@ function CleanMessageMarkdown({ text, theme }) {
   );
 }
 
-export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
+export default function AssistantScreen({ initialQuery, onClearInitialQuery, onOpenProfile }) {
   const { theme, toggleTheme, isDark } = useTheme();
+  const { isAuthenticated, activeHouseholdId, activeMeterId } = useAuth();
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState(INITIAL_CHAT_MESSAGES);
+  const [coachBriefing, setCoachBriefing] = useState(null);
   const [inputText, setInputText] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [selectedSource, setSelectedSource] = useState(null);
@@ -154,6 +157,16 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
   const [feedback, setFeedback] = useState({});
 
   const scrollViewRef = useRef();
+
+  useEffect(() => {
+    if (isAuthenticated && activeHouseholdId) {
+      getEnergyCoachBriefing(activeHouseholdId)
+        .then(data => setCoachBriefing(data))
+        .catch(() => {});
+    } else {
+      setCoachBriefing(null);
+    }
+  }, [isAuthenticated, activeHouseholdId]);
 
   useEffect(() => {
     if (initialQuery) {
@@ -188,7 +201,10 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
     setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
 
     try {
-      const aiData = await sendChatMessage(text.trim());
+      const aiData = await sendChatMessage(text.trim(), {
+        meterId: activeMeterId || undefined,
+        context: activeHouseholdId ? { householdId: activeHouseholdId } : undefined,
+      });
       const responseMsg = {
         id: `asst-${Date.now()}`,
         sender: 'assistant',
@@ -266,6 +282,15 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
         </View>
 
         <View style={styles.headerActions}>
+          {onOpenProfile && (
+            <TouchableOpacity
+              style={[styles.headerIconButton, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]}
+              onPress={onOpenProfile}
+              accessibilityLabel="Profile and Settings"
+            >
+              <Ionicons name="person-circle-outline" size={19} color={theme.primary} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.headerIconButton, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]}
             onPress={toggleTheme}
@@ -340,6 +365,42 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery }) {
         contentContainerStyle={[styles.messageContent, { paddingBottom: 24 }]}
         showsVerticalScrollIndicator={false}
       >
+        {coachBriefing && (
+          <View style={{ marginBottom: 14, gap: 8 }}>
+            <Text style={{ color: theme.primary, fontSize: 12, fontWeight: '800' }}>
+              ENERGY COACH • {coachBriefing.household_name?.toUpperCase()}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {(coachBriefing.cards || []).map(card => (
+                <TouchableOpacity
+                  key={card.id}
+                  onPress={() => {
+                    if (card.type === 'weekly_report') {
+                      recordJourneyEvent({ eventType: 'weekly_report', householdId: activeHouseholdId }).catch(() => {});
+                    }
+                    handleSendMessage(card.title);
+                  }}
+                  style={{
+                    width: 220,
+                    padding: 12,
+                    borderRadius: 12,
+                    backgroundColor: theme.cardBg,
+                    borderWidth: 1,
+                    borderColor: theme.cardBorder,
+                  }}
+                >
+                  <Text style={{ color: theme.textPrimary, fontWeight: '700', fontSize: 13 }}>{card.title}</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 4 }} numberOfLines={3}>
+                    {card.summary}
+                  </Text>
+                  <Text style={{ color: theme.accent, fontSize: 11, fontWeight: '700', marginTop: 6 }}>
+                    {card.action_label} →
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
         {messages.map(msg => {
           const isUser = msg.sender === 'user';
 

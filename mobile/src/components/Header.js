@@ -3,7 +3,13 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 
-export default function Header({ title = 'BigBachat', subtitle, showStatus = true, lastUpdated = 'Updated 2 min ago' }) {
+export default function Header({
+  title = 'BigBachat',
+  subtitle,
+  showStatus = true,
+  lastUpdated = 'Updated 2 min ago',
+  onOpenProfile,
+}) {
   const {
     theme,
     isDark,
@@ -55,6 +61,17 @@ export default function Header({ title = 'BigBachat', subtitle, showStatus = tru
       </View>
 
       <View style={styles.rightActions}>
+        {/* Profile & Household Settings */}
+        {onOpenProfile && (
+          <TouchableOpacity
+            onPress={onOpenProfile}
+            style={[styles.iconButton, { backgroundColor: theme.cardHover, borderColor: theme.cardBorder }]}
+            accessibilityLabel="Profile and Household Settings"
+          >
+            <Ionicons name="person-circle-outline" size={19} color={theme.primary} />
+          </TouchableOpacity>
+        )}
+
         {/* Quick Theme Toggle */}
         <TouchableOpacity
           onPress={toggleTheme}

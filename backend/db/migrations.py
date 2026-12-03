@@ -64,6 +64,15 @@ MIGRATIONS: List[Migration] = [
             "CREATE INDEX IF NOT EXISTS ix_feedback_review ON feedback_records (review_status, created_at)",
         ],
     ),
+    Migration(
+        version="0005_multi_tenant_auth_and_households",
+        description="Add household_id and is_demo columns to meters and indexes for multi-tenant consumer auth.",
+        statements=[
+            "ALTER TABLE meters ADD COLUMN household_id TEXT REFERENCES households(id) ON DELETE SET NULL",
+            "ALTER TABLE meters ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0",
+            "CREATE INDEX IF NOT EXISTS ix_meters_household_id ON meters (household_id)",
+        ],
+    ),
 ]
 
 
@@ -102,7 +111,15 @@ def run_migrations(engine: Engine) -> Dict[str, Any]:
             continue
         with engine.begin() as conn:
             for stmt in mig.statements:
-                conn.execute(text(stmt))
+                try:
+                    conn.execute(text(stmt))
+                except Exception as stmt_err:
+                    # Idempotent guard for ALTER TABLE ADD COLUMN when column already exists
+                    if "ALTER TABLE" in stmt.upper() and "ADD COLUMN" in stmt.upper() and (
+                        "duplicate column" in str(stmt_err).lower() or "already exists" in str(stmt_err).lower()
+                    ):
+                        continue
+                    raise
             conn.execute(
                 text(
                     "INSERT INTO schema_migrations (version, description, applied_at) "

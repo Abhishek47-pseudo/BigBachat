@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import datetime
 from dotenv import load_dotenv
 from sqlalchemy import (
@@ -8,8 +9,11 @@ from sqlalchemy import (
     Float,
     DateTime,
     Integer,
+    Boolean,
+    Text,
     ForeignKey,
     Index,
+    UniqueConstraint,
     event,
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
@@ -62,7 +66,10 @@ class Meter(Base):
     last_updated = Column(DateTime, default=datetime.utcnow)
     zip_code = Column(String, default="281001")
     timezone = Column(String, default="Asia/Kolkata")
+    household_id = Column(String, ForeignKey("households.id", ondelete="SET NULL"), nullable=True, index=True)
+    is_demo = Column(Boolean, default=False, nullable=False)
 
+    household = relationship("Household", back_populates="meters")
     instantaneous_readings = relationship("InstantaneousReading", back_populates="meter", cascade="all, delete-orphan")
     cumulative_readings = relationship("CumulativeReading", back_populates="meter", cascade="all, delete-orphan")
     interval_data = relationship("IntervalData", back_populates="meter", cascade="all, delete-orphan")
@@ -120,6 +127,207 @@ class Alert(Base):
     forecast = Column(Float, nullable=True)
 
     meter = relationship("Meter", back_populates="alerts")
+
+
+def _new_uuid() -> str:
+    return str(uuid.uuid4())
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    full_name = Column(String, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    email_verified = Column(Boolean, default=False, nullable=False)
+    profile_picture = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    account_status = Column(String, default="active", nullable=False)  # active, deactivated, deleted
+
+    memberships = relationship("HouseholdMembership", back_populates="user", cascade="all, delete-orphan")
+    preferences = relationship("UserPreferences", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
+    verification_tokens = relationship("VerificationToken", back_populates="user", cascade="all, delete-orphan")
+    gamification = relationship("UserGamification", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    gamification_events = relationship("GamificationEvent", back_populates="user", cascade="all, delete-orphan")
+    achievements = relationship("UserAchievement", back_populates="user", cascade="all, delete-orphan")
+
+
+class Household(Base):
+    __tablename__ = "households"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    name = Column(String, nullable=False)
+    address = Column(String, nullable=True)
+    city = Column(String, nullable=True)
+    state = Column(String, nullable=True)
+    postal_code = Column(String, nullable=True)
+    timezone = Column(String, default="Asia/Kolkata", nullable=False)
+    onboarding_step = Column(Integer, default=1, nullable=False)
+    onboarding_completed = Column(Boolean, default=False, nullable=False)
+    manual_mode = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    memberships = relationship("HouseholdMembership", back_populates="household", cascade="all, delete-orphan")
+    connections = relationship("ElectricityConnection", back_populates="household", cascade="all, delete-orphan")
+    meters = relationship("Meter", back_populates="household")
+    recommendation_logs = relationship("RecommendationLog", back_populates="household", cascade="all, delete-orphan")
+
+
+class HouseholdMembership(Base):
+    __tablename__ = "household_memberships"
+    __table_args__ = (
+        UniqueConstraint("household_id", "user_id", name="uq_household_user"),
+    )
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    household_id = Column(String, ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    role = Column(String, default="member", nullable=False)  # owner, admin, member, viewer
+    joined_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    status = Column(String, default="active", nullable=False)  # active, invited, suspended
+
+    household = relationship("Household", back_populates="memberships")
+    user = relationship("User", back_populates="memberships")
+
+
+class ElectricityConnection(Base):
+    __tablename__ = "electricity_connections"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    household_id = Column(String, ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True)
+    meter_id = Column(String, ForeignKey("meters.id", ondelete="SET NULL"), nullable=True, index=True)
+    meter_number_encrypted = Column(String, nullable=True)
+    meter_number_last4 = Column(String, nullable=True)
+    consumer_account_number_encrypted = Column(String, nullable=True)
+    consumer_account_last4 = Column(String, nullable=True)
+    discom = Column(String, nullable=True)
+    consumer_category = Column(String, default="Domestic LT-I Residential", nullable=False)
+    connection_address = Column(String, nullable=True)
+    sanctioned_load = Column(Float, nullable=True)
+    billing_cycle = Column(String, default="monthly", nullable=False)
+    tariff_info_json = Column(Text, nullable=True)
+    verification_status = Column(String, default="pending", nullable=False)  # pending, verified, rejected, requires_manual_review
+    verification_notes = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    household = relationship("Household", back_populates="connections")
+
+
+class UserPreferences(Base):
+    __tablename__ = "user_preferences"
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    preferred_theme = Column(String, default="dark", nullable=False)
+    notification_preferences = Column(
+        Text,
+        default='{"anomalies": true, "billing": true, "gamification": true, "weekly_report": true}',
+        nullable=False,
+    )
+    monthly_energy_budget = Column(Float, default=250.0, nullable=False)
+    energy_goals = Column(
+        Text,
+        default='{"target_reduction_pct": 10, "solar_interest": false}',
+        nullable=False,
+    )
+    language_preference = Column(String, default="en", nullable=False)
+
+    user = relationship("User", back_populates="preferences")
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    refresh_token_hash = Column(String, unique=True, index=True, nullable=False)
+    device_information = Column(String, nullable=True)
+    expires_at = Column(DateTime, nullable=False)
+    revoked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="sessions")
+
+
+class VerificationToken(Base):
+    __tablename__ = "verification_tokens"
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = Column(String, unique=True, index=True, nullable=False)
+    token_type = Column(String, nullable=False)  # email_verify, password_reset
+    expires_at = Column(DateTime, nullable=False)
+    used_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="verification_tokens")
+
+
+class UserGamification(Base):
+    __tablename__ = "user_gamification"
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    xp = Column(Integer, default=0, nullable=False)
+    level = Column(String, default="Energy Explorer", nullable=False)
+    current_streak = Column(Integer, default=0, nullable=False)
+    longest_streak = Column(Integer, default=0, nullable=False)
+    last_check_in_date = Column(String, nullable=True)
+    streak_history_json = Column(Text, default="[]", nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="gamification")
+
+
+class GamificationEvent(Base):
+    __tablename__ = "gamification_events"
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    household_id = Column(String, nullable=True)
+    event_type = Column(String, nullable=False)
+    idempotency_key = Column(String, unique=True, index=True, nullable=False)
+    xp_awarded = Column(Integer, nullable=False)
+    metadata_json = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="gamification_events")
+
+
+class UserAchievement(Base):
+    __tablename__ = "user_achievements"
+    __table_args__ = (
+        UniqueConstraint("user_id", "achievement_id", name="uq_user_achievement"),
+    )
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    achievement_id = Column(String, nullable=False)
+    unlocked_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="achievements")
+
+
+class RecommendationLog(Base):
+    __tablename__ = "recommendation_logs"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    household_id = Column(String, ForeignKey("households.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    recommendation_id = Column(String, nullable=False)
+    title = Column(String, nullable=False)
+    status = Column(String, default="issued", nullable=False)  # issued, accepted, dismissed, completed
+    estimated_savings_inr = Column(Float, default=0.0, nullable=False)
+    estimated_savings_kwh = Column(Float, default=0.0, nullable=False)
+    observed_savings_inr = Column(Float, nullable=True)
+    observed_savings_kwh = Column(Float, nullable=True)
+    evaluated_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    household = relationship("Household", back_populates="recommendation_logs")
 
 
 # Create tables on startup and apply managed schema migrations

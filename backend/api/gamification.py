@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Any, Dict, Optional, List
 from sqlalchemy.orm import Session
-from database import get_db
+from database import User, get_db
+from security.user_auth import get_current_user, verify_household_access, HouseholdRole
+from services.journey_service import get_energy_journey, record_journey_event
 from services.gamification_service import (
     get_eco_gamification_profile,
     calculate_carbon_offset_metrics,
@@ -105,4 +107,39 @@ def log_eco_action_endpoint(payload: LogActionRequest):
         meter_id=payload.meterId,
         action_id=payload.actionId,
         custom_note=payload.customNote,
+    )
+
+
+class JourneyEventRequest(BaseModel):
+    event_type: str = Field(..., description="daily_checkin | weekly_report | challenge_complete | anomaly_investigate | verified_optimisation | monthly_goal")
+    idempotency_key: Optional[str] = Field(default=None)
+    household_id: Optional[str] = Field(default=None)
+    metadata: Optional[Dict[str, Any]] = Field(default=None)
+
+
+@router.get("/journey")
+def get_user_energy_journey(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Retrieve persistent XP, level, daily streak, weekly calendar, challenges, and achievements."""
+    return get_energy_journey(db, user)
+
+
+@router.post("/journey/event")
+def post_journey_event(
+    payload: JourneyEventRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Record a qualifying energy activity with backend idempotency to prevent duplicate XP."""
+    if payload.household_id:
+        verify_household_access(db, user, payload.household_id, min_role=HouseholdRole.MEMBER)
+    return record_journey_event(
+        db=db,
+        user=user,
+        event_type=payload.event_type,
+        idempotency_key=payload.idempotency_key,
+        household_id=payload.household_id,
+        metadata=payload.metadata,
     )

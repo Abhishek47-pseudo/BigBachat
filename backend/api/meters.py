@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional, List, Union
 from sqlalchemy.orm import Session
+from config.settings import get_settings
 from database import (
     get_db,
     Meter,
@@ -12,8 +13,16 @@ from database import (
     CumulativeReading,
     IntervalData,
     Alert,
+    User,
+)
+from security.user_auth import (
+    get_optional_user,
+    get_user_household_ids,
+    verify_meter_access,
 )
 from services.meter_service import diagnose_meter
+
+_EXPLICIT_DEMO_METER_IDS = {"MTR-001", "MTR-982314-X"}
 
 router = APIRouter(prefix="/api", tags=["Smart Meters"])
 
@@ -41,9 +50,26 @@ class MeterDiagnosticBody(BaseModel):
 
 
 @router.get("/meters")
-def list_meters(db: Session = Depends(get_db)):
-    """List all registered smart meters."""
-    meters = db.query(Meter).order_by(Meter.id.asc()).all()
+def list_meters(
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """List smart meters scoped to the authenticated user's households (or explicit demo mode)."""
+    cfg = get_settings()
+    if user is not None:
+        hh_ids = get_user_household_ids(db, user)
+        if not hh_ids:
+            return []
+        meters = db.query(Meter).filter(Meter.household_id.in_(hh_ids)).order_by(Meter.id.asc()).all()
+    else:
+        if cfg.is_production or cfg.auth_enabled or not cfg.demo_mode_enabled:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        meters = (
+            db.query(Meter)
+            .filter((Meter.is_demo == True) | (Meter.household_id.is_(None)))
+            .order_by(Meter.id.asc())
+            .all()
+        )
     return [
         {
             "id": m.id,
@@ -51,39 +77,55 @@ def list_meters(db: Session = Depends(get_db)):
             "last_updated": m.last_updated.isoformat() if m.last_updated else None,
             "zip_code": m.zip_code,
             "timezone": m.timezone,
+            "household_id": m.household_id,
+            "is_demo": bool(m.is_demo),
         }
         for m in meters
     ]
 
 
 @router.get("/meters/{id}")
-def get_meter(id: str, db: Session = Depends(get_db)):
-    """Get meter telemetry and latest readings."""
-    meter = db.query(Meter).filter(Meter.id == id).first()
-    if not meter:
-        # If not present in DB, provide default telemetry so UI displays nicely
-        return {
-            "id": id,
-            "status": "ONLINE",
-            "last_updated": datetime.utcnow().isoformat(),
-            "zip_code": "281001",
-            "timezone": "Asia/Kolkata",
-            "instantaneousReadings": [
-                {
-                    "active_power_kw": 2.45,
-                    "reactive_power_kvar": 0.31,
-                    "voltage_v": 230.2,
-                    "current_a": 10.6,
-                    "frequency_hz": 50.02,
+def get_meter(
+    id: str,
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Get meter telemetry and latest readings with strict household ownership validation."""
+    cfg = get_settings()
+    if user is not None:
+        meter = verify_meter_access(db, user, id)
+    else:
+        if cfg.is_production or cfg.auth_enabled or not cfg.demo_mode_enabled:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        meter = db.query(Meter).filter(Meter.id == id).first()
+        if meter and meter.household_id is not None and not meter.is_demo:
+            raise HTTPException(status_code=403, detail="Authentication required for household meter.")
+        if not meter:
+            if id in _EXPLICIT_DEMO_METER_IDS:
+                return {
+                    "id": id,
+                    "status": "ONLINE",
+                    "is_demo": True,
+                    "last_updated": datetime.utcnow().isoformat(),
+                    "zip_code": "281001",
+                    "timezone": "Asia/Kolkata",
+                    "instantaneousReadings": [
+                        {
+                            "active_power_kw": 2.45,
+                            "reactive_power_kvar": 0.31,
+                            "voltage_v": 230.2,
+                            "current_a": 10.6,
+                            "frequency_hz": 50.02,
+                        }
+                    ],
+                    "cumulativeReadings": [
+                        {
+                            "total_active_energy_kwh": 14250.85,
+                            "total_reactive_energy_kvarh": 1820.40,
+                        }
+                    ],
                 }
-            ],
-            "cumulativeReadings": [
-                {
-                    "total_active_energy_kwh": 14250.85,
-                    "total_reactive_energy_kvarh": 1820.40,
-                }
-            ],
-        }
+            raise HTTPException(status_code=404, detail="Meter not found.")
 
     latest_instant = (
         db.query(InstantaneousReading)
@@ -127,8 +169,22 @@ def get_meter(id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/meters/{id}/intervals")
-def get_meter_intervals(id: str, db: Session = Depends(get_db)):
-    """Get recent 15-minute intervals for charts."""
+def get_meter_intervals(
+    id: str,
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Get recent 15-minute intervals for charts (household-scoped when authenticated)."""
+    cfg = get_settings()
+    if user is not None:
+        verify_meter_access(db, user, id)
+    elif cfg.is_production or cfg.auth_enabled or not cfg.demo_mode_enabled:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    else:
+        meter = db.query(Meter).filter(Meter.id == id).first()
+        if meter and meter.household_id is not None and not meter.is_demo:
+            raise HTTPException(status_code=403, detail="Authentication required for household meter.")
+
     intervals = (
         db.query(IntervalData)
         .filter(IntervalData.meter_id == id)
@@ -309,11 +365,42 @@ def ingest_readings(
 
 
 @router.get("/alerts")
-def get_alerts(meter_id: Optional[str] = Query(None), db: Session = Depends(get_db)):
-    """Retrieve recent alerts for a specific meter or all meters."""
+def get_alerts(
+    meter_id: Optional[str] = Query(None),
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Retrieve recent alerts scoped to the authenticated user's authorised meters."""
+    cfg = get_settings()
     query = db.query(Alert)
-    if meter_id:
-        query = query.filter(Alert.meter_id == meter_id)
+    if user is not None:
+        hh_ids = get_user_household_ids(db, user)
+        if meter_id:
+            verify_meter_access(db, user, meter_id)
+            query = query.filter(Alert.meter_id == meter_id)
+        else:
+            if not hh_ids:
+                return []
+            allowed_meter_ids = [
+                m[0] for m in db.query(Meter.id).filter(Meter.household_id.in_(hh_ids)).all()
+            ]
+            if not allowed_meter_ids:
+                return []
+            query = query.filter(Alert.meter_id.in_(allowed_meter_ids))
+    else:
+        if cfg.is_production or cfg.auth_enabled or not cfg.demo_mode_enabled:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        if meter_id:
+            meter = db.query(Meter).filter(Meter.id == meter_id).first()
+            if meter and meter.household_id is not None and not meter.is_demo:
+                raise HTTPException(status_code=403, detail="Authentication required for household meter.")
+            query = query.filter(Alert.meter_id == meter_id)
+        else:
+            demo_meter_ids = [
+                m[0] for m in db.query(Meter.id).filter((Meter.is_demo == True) | (Meter.household_id.is_(None))).all()
+            ]
+            if demo_meter_ids:
+                query = query.filter(Alert.meter_id.in_(demo_meter_ids))
     alerts = query.order_by(Alert.timestamp.desc()).limit(50).all()
     return [
         {
@@ -336,9 +423,20 @@ def get_alerts(meter_id: Optional[str] = Query(None), db: Session = Depends(get_
 def run_meter_diagnostic(
     id: str,
     payload: Optional[MeterDiagnosticBody] = None,
+    user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Run an AI health and power quality audit on a meter."""
+    cfg = get_settings()
+    if user is not None:
+        verify_meter_access(db, user, id)
+    elif cfg.is_production or cfg.auth_enabled or not cfg.demo_mode_enabled:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    else:
+        meter = db.query(Meter).filter(Meter.id == id).first()
+        if meter and meter.household_id is not None and not meter.is_demo:
+            raise HTTPException(status_code=403, detail="Authentication required for household meter.")
+
     p = payload or MeterDiagnosticBody()
     active_kw = p.activePowerKw
     reactive_kvar = p.reactivePowerKvar

@@ -108,6 +108,14 @@ class Settings:
     appliance_automation_allowed: bool = False
     solar_default_capacity_kw: float = 3.0
     battery_default_capacity_kwh: float = 5.0
+    # Consumer Authentication & Encryption (Sprint 1+)
+    jwt_secret_key: str = ""
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    data_encryption_key: str = ""
+    bcrypt_rounds: int = 12
+    demo_mode_enabled: bool = True
 
     @property
     def is_production(self) -> bool:
@@ -217,6 +225,13 @@ class Settings:
             appliance_automation_allowed=_parse_bool(os.getenv("APPLIANCE_AUTOMATION_ALLOWED"), False),
             solar_default_capacity_kw=float(os.getenv("SOLAR_DEFAULT_CAPACITY_KW", "3.0")),
             battery_default_capacity_kwh=float(os.getenv("BATTERY_DEFAULT_CAPACITY_KWH", "5.0")),
+            jwt_secret_key=os.getenv("JWT_SECRET_KEY", "").strip(),
+            jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256").strip() or "HS256",
+            jwt_access_token_minutes=_parse_int(os.getenv("JWT_ACCESS_TOKEN_MINUTES"), 15),
+            refresh_token_days=_parse_int(os.getenv("REFRESH_TOKEN_DAYS"), 30),
+            data_encryption_key=os.getenv("DATA_ENCRYPTION_KEY", "").strip(),
+            bcrypt_rounds=_parse_int(os.getenv("BCRYPT_ROUNDS"), 4 if env == Environment.TESTING else 12),
+            demo_mode_enabled=_parse_bool(os.getenv("DEMO_MODE_ENABLED"), env != Environment.PRODUCTION),
         )
 
 
@@ -270,6 +285,20 @@ def validate_startup_config(settings: Optional[Settings] = None, strict: Optiona
         msg = "AUTH_ENABLED is true but API_KEYS is empty; protected endpoints will reject requests."
         if is_strict:
             errors.append(msg)
+        else:
+            warnings.append(msg)
+
+    if not cfg.jwt_secret_key or cfg.jwt_secret_key.lower() in _PLACEHOLDER_SECRETS:
+        msg = "JWT_SECRET_KEY is not set; using an ephemeral per-process secret in non-production."
+        if is_strict:
+            errors.append("JWT_SECRET_KEY must be set to a strong secret in production.")
+        else:
+            warnings.append(msg)
+
+    if not cfg.data_encryption_key or cfg.data_encryption_key.lower() in _PLACEHOLDER_SECRETS:
+        msg = "DATA_ENCRYPTION_KEY is not set; using an ephemeral per-process key in non-production."
+        if is_strict:
+            errors.append("DATA_ENCRYPTION_KEY must be set in production to encrypt sensitive identifiers.")
         else:
             warnings.append(msg)
 

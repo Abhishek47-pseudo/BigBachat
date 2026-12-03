@@ -13,6 +13,8 @@ from observability.middleware import RequestObservabilityMiddleware
 from security.rate_limiter import RateLimitMiddleware
 from security.sanitizer import SecurityHeadersMiddleware
 
+from api.auth import router as auth_router
+from api.households import router as households_router
 from api.chat import router as chat_router
 from api.forecast import router as forecast_router
 from api.anomaly import router as anomaly_router
@@ -49,13 +51,15 @@ app.add_middleware(
     allow_origins=settings.cors_allowed_origins,
     allow_credentials="*" not in settings.cors_allowed_origins,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID", "X-CSRF-Token", "X-Client-Type"],
 )
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestObservabilityMiddleware)
 
 # Include API Routers
+app.include_router(auth_router)
+app.include_router(households_router)
 app.include_router(chat_router)
 app.include_router(forecast_router)
 app.include_router(anomaly_router)
