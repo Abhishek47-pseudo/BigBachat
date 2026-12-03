@@ -268,6 +268,34 @@ def get_groq_client():
     return groq.Groq(api_key=api_key)
 
 
+def _format_structured_chat_markdown(parsed: Any) -> str:
+    """Deterministically render structured RAG output into clean, scannable chat Markdown."""
+    from services.llm_client import normalize_markdown_for_chat
+
+    sections: List[str] = []
+    summary = (getattr(parsed, "summary", "") or "").strip()
+    if summary:
+        sections.append(summary)
+
+    key_points = [k.strip() for k in (getattr(parsed, "keyPoints", None) or []) if k and k.strip()]
+    if key_points:
+        bullets = "\n".join(f"• {k.lstrip('•-* ').strip()}" for k in key_points)
+        sections.append(f"### ⚡ Key Insights\n{bullets}")
+
+    tips = [t.strip() for t in (getattr(parsed, "actionableTips", None) or []) if t and t.strip()]
+    if tips:
+        numbered = "\n".join(f"{idx}. {t.lstrip('0123456789.) ').strip()}" for idx, t in enumerate(tips, 1))
+        sections.append(f"### 💰 Smart Savings & Action Steps\n{numbered}")
+
+    eco_note = (getattr(parsed, "ecoSavingsNote", "") or "").strip()
+    if eco_note:
+        sections.append(f"### 🌱 Eco & Cost Impact\n{eco_note}")
+
+    if not sections:
+        return ""
+    return normalize_markdown_for_chat("\n\n".join(sections))
+
+
 def query_energy_assistant(
     message: str,
     meter_id: Optional[str] = None,
@@ -366,13 +394,20 @@ CORE COMMUNICATION PRINCIPLES:
    - Mention easy green habits like setting air conditioners to 24°C.
 4. GROUNDED CITATIONS:
    - Ground all factual points in the supplied RETRIEVED ENERGY DOCUMENTATION using bracketed IDs like "[src-1]", "[src-2]", or "[src-3]".
-   - If documents don't have enough information, say so clearly in friendly language.
-5. FORMATTING:
-   - Provide a warm, clear Markdown answer with emoji highlights (💰 for savings, 🌱 for eco-impact, ⚡ for smart power habits).
-6. OUTPUT FORMAT:
-   - Provide your final response strictly as valid JSON matching this schema:
+   - If documents don't have enough information, set "isInsufficient": true and explain clearly in friendly language.
+5. STRICT STRUCTURED JSON OUTPUT:
+   - You MUST return ONLY a valid JSON object matching this exact schema (no markdown fences, no extra text outside JSON):
 {{
-  "text": "markdown formatted detailed answer in everyday eco-friendly & cost-saving language",
+  "summary": "1-2 concise, friendly sentences directly answering the user's question.",
+  "keyPoints": [
+    "**Key point title**: Concise grounded fact citing [src-1].",
+    "**Second point**: Another grounded insight citing [src-2]."
+  ],
+  "actionableTips": [
+    "Practical money-saving step the user can take today.",
+    "Second eco-friendly or load-shifting habit."
+  ],
+  "ecoSavingsNote": "1 short sentence highlighting the bill savings (💰) and environmental benefit (🌱).",
   "sources": ["src-1", "src-2"],
   "isInsufficient": false,
   "suggestedFollowUps": ["Follow-up question 1?", "Follow-up question 2?"]
@@ -397,70 +432,92 @@ LIVE TELEMETRY CONTEXT:
     candidate_models = [preferred_model, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
 
     try:
-        if os.getenv("AI_DISABLE_LIVE_LLM", "false").lower() == "true":
-            raise RuntimeError("Live LLM disabled via AI_DISABLE_LIVE_LLM")
-        client = get_groq_client()
-        content = None
-        used_model = preferred_model
+        from pydantic import BaseModel, Field
+        from services.llm_client import (
+            ResilientLLMClient,
+            extract_json_payload,
+            normalize_markdown_for_chat,
+        )
 
-        for model in candidate_models:
-            try:
-                response = client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    temperature=0.2,
-                    max_tokens=1024,
-                )
-                content = response.choices[0].message.content
-                used_model = model
-                break
-            except Exception as e:
-                print(f"[RAG] Model {model} failed: {e}")
-                continue
+        class _ChatRAGLLMOutput(BaseModel):
+            summary: str = ""
+            keyPoints: List[str] = Field(default_factory=list)
+            actionableTips: List[str] = Field(default_factory=list)
+            ecoSavingsNote: str = ""
+            text: str = ""
+            sources: List[str] = Field(default_factory=list)
+            isInsufficient: bool = False
+            suggestedFollowUps: List[str] = Field(default_factory=list)
 
-        if not content:
-            raise RuntimeError("All Groq model attempts failed.")
+        llm_client = ResilientLLMClient(client_factory=get_groq_client)
+        llm_res = llm_client.complete(
+            messages=messages,
+            models=candidate_models,
+            temperature=0.2,
+            max_tokens=1024,
+            response_format={"type": "json_object"},
+        )
+        if llm_res.is_fallback:
+            raise RuntimeError(llm_res.error or "All Groq model attempts failed.")
 
-        # Parse JSON from content
-        parsed = None
-        match = re.search(r"\{[\s\S]*\}", content)
-        if match:
-            try:
-                parsed = json.loads(match.group(0))
-            except json.JSONDecodeError:
-                pass
+        content = llm_res.content
+        used_model = llm_res.model_used
 
-        if parsed and "text" in parsed:
-            sources = parsed.get("sources", [])
-            valid_sources = [s for s in sources if any(d["id"] == s for d in ENERGY_KNOWLEDGE_BASE)]
-            if not valid_sources and relevant_docs:
-                valid_sources = [relevant_docs[0]["id"]]
+        parsed_dict = extract_json_payload(content)
+        if parsed_dict is not None:
+            structured = _ChatRAGLLMOutput.model_validate(parsed_dict)
+            formatted_text = _format_structured_chat_markdown(structured)
+            if not formatted_text and structured.text:
+                formatted_text = normalize_markdown_for_chat(structured.text)
 
-            return {
-                "reply": parsed["text"],
-                "text": parsed["text"],
-                "sources": valid_sources,
-                "isInsufficient": parsed.get("isInsufficient", False),
-                "suggestedFollowUps": parsed.get("suggestedFollowUps", [
-                    "What causes peak electricity demand?",
-                    "What does the documentation say about peak demand management?",
-                ]),
-                "liveContext": {
-                    "currentDemand": str(current_demand),
-                    "expectedDemand": str(expected_demand),
-                    "deviation": str(deviation),
-                },
-                "modelUsed": used_model,
-            }
+            if formatted_text:
+                valid_sources = [
+                    s for s in structured.sources
+                    if any(d["id"] == s for d in ENERGY_KNOWLEDGE_BASE)
+                ]
+                if not valid_sources and relevant_docs and not structured.isInsufficient:
+                    valid_sources = [relevant_docs[0]["id"]]
 
-        # Raw string response fallback
-        valid_sources = [d["id"] for d in relevant_docs if d["id"] in content]
+                follow_ups = [f.strip() for f in structured.suggestedFollowUps if f and f.strip()][:3]
+                if not follow_ups:
+                    follow_ups = [
+                        "What causes peak electricity demand?",
+                        "How can I lower my electricity bill tonight?",
+                    ]
+
+                return {
+                    "reply": formatted_text,
+                    "text": formatted_text,
+                    "sources": valid_sources,
+                    "isInsufficient": structured.isInsufficient,
+                    "suggestedFollowUps": follow_ups,
+                    "structuredSections": {
+                        "summary": structured.summary.strip(),
+                        "keyPoints": [k.strip() for k in structured.keyPoints if k and k.strip()],
+                        "actionableTips": [t.strip() for t in structured.actionableTips if t and t.strip()],
+                        "ecoSavingsNote": structured.ecoSavingsNote.strip(),
+                    },
+                    "liveContext": {
+                        "currentDemand": str(current_demand),
+                        "expectedDemand": str(expected_demand),
+                        "deviation": str(deviation),
+                    },
+                    "modelUsed": used_model,
+                }
+
+        # If model returned broken JSON starting with '{', do not leak raw JSON to chat
+        if content.lstrip().startswith("{"):
+            raise RuntimeError("LLM returned malformed JSON object.")
+
+        # Raw prose fallback: normalize into clean chat Markdown
+        cleaned_prose = normalize_markdown_for_chat(content)
+        valid_sources = [d["id"] for d in relevant_docs if d["id"] in cleaned_prose]
         if not valid_sources and relevant_docs:
             valid_sources = [relevant_docs[0]["id"]]
 
         return {
-            "reply": content,
-            "text": content,
+            "reply": cleaned_prose,
+            "text": cleaned_prose,
             "sources": valid_sources,
             "isInsufficient": False,
             "suggestedFollowUps": [
@@ -513,9 +570,10 @@ LIVE TELEMETRY CONTEXT:
             }
 
         grounded_reply = (
-            f"Based on **{top_doc['title']}** ({top_doc['section']}) [{top_doc['id']}]: "
-            f"{top_doc['excerpt']} "
-            f"(Current telemetry context: {current_demand} vs {expected_demand}, {deviation})."
+            f"### ⚡ Verified Knowledge Base Summary\n"
+            f"Based on **{top_doc['title']}** ({top_doc['section']}) [{top_doc['id']}]:\n\n"
+            f"• **Key Finding**: {top_doc['excerpt']}\n"
+            f"• **Live Telemetry Context**: {current_demand} vs baseline {expected_demand} ({deviation})."
         )
         return {
             "reply": grounded_reply,

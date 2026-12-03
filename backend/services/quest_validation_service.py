@@ -747,7 +747,7 @@ def _generate_llm_quest_hints(
         return fallback_hints, "deterministic"
 
     try:
-        from services.llm_client import ResilientLLMClient
+        from services.llm_client import ResilientLLMClient, extract_json_payload
 
         active_desc = ", ".join(f"{a['name']} ({a['power_kw']:.2f} kW)" for a in active_appliances) or "None (Baseload only)"
         quests_desc = "\n".join(
@@ -773,18 +773,13 @@ def _generate_llm_quest_hints(
             ],
             temperature=0.6,
             max_tokens=320,
+            response_format={"type": "json_object"},
         )
         if not res.is_fallback and res.content:
-            raw = res.content.strip()
-            if raw.startswith("```"):
-                raw = raw.split("```", 2)[1]
-                if raw.startswith("json"):
-                    raw = raw[4:]
-                raw = raw.rsplit("```", 1)[0].strip()
-            parsed = json.loads(raw)
+            parsed = extract_json_payload(res.content)
             if isinstance(parsed, dict):
                 merged = {
-                    qid: str(parsed.get(qid) or fallback_hints[qid]).strip()
+                    qid: " ".join(str(parsed.get(qid) or fallback_hints[qid]).split()).strip()
                     for qid in fallback_hints
                 }
                 _HINT_CACHE[cache_key] = (now_ts, merged)

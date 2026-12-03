@@ -399,21 +399,39 @@ Return output strictly as JSON matching this schema:
 }}"""
 
     try:
-        client = get_groq_client()
+        from pydantic import BaseModel, Field
+        from services.llm_client import ResilientLLMClient
+
+        class _ForecastInsightsOutput(BaseModel):
+            peakRiskAssessment: str
+            recommendedShiftingHours: str
+            tariffImpact: str = ""
+            operationalChecklist: List[str] = Field(default_factory=list)
+            sources: List[str] = Field(default_factory=lambda: ["src-2", "src-3"])
+
+        llm_client = ResilientLLMClient(client_factory=get_groq_client)
         preferred_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-        response = client.chat.completions.create(
-            model=preferred_model,
+        validated, llm_res = llm_client.complete_structured(
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Generate everyday money-saving and eco-friendly tips for the {range_val} forecast."},
+                {"role": "user", "content": f"Generate everyday money-saving and eco-friendly tips for the {range_val} forecast as valid JSON."},
             ],
+            schema_model=_ForecastInsightsOutput,
+            models=[preferred_model, "openai/gpt-oss-20b"],
             temperature=0.2,
             max_tokens=800,
         )
-        content = response.choices[0].message.content
-        match = re.search(r"\{[\s\S]*\}", content)
-        if match:
-            return json.loads(match.group(0))
+        if validated is not None and validated.peakRiskAssessment.strip():
+            payload = validated.model_dump()
+            payload["operationalChecklist"] = [
+                item.strip() for item in payload["operationalChecklist"] if item and item.strip()
+            ] or [
+                "Set AC to 24°C before peak hours and shift heavy appliances to off-peak slots."
+            ]
+            payload["sources"] = [s for s in payload["sources"] if s] or ["src-2", "src-3"]
+            return payload
+        if llm_res.error:
+            print(f"[Forecast Insights Error]: {llm_res.error}")
     except Exception as e:
         print(f"[Forecast Insights Error]: {e}")
 

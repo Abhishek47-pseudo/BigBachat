@@ -312,21 +312,42 @@ Provide output strictly as JSON matching this schema:
 }}"""
 
     try:
-        client = get_groq_client()
+        from pydantic import BaseModel, Field
+        from services.llm_client import ResilientLLMClient
+
+        class _AnomalyRCAOutput(BaseModel):
+            summary: str
+            rootCauses: List[str] = Field(default_factory=list)
+            regulatoryCompliance: str = ""
+            recommendedMitigations: List[str] = Field(default_factory=list)
+            sources: List[str] = Field(default_factory=lambda: ["src-1", "src-2"])
+            confidenceScore: float = 0.90
+
+        llm_client = ResilientLLMClient(client_factory=get_groq_client)
         preferred_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-        response = client.chat.completions.create(
-            model=preferred_model,
+        validated, llm_res = llm_client.complete_structured(
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": "Explain this electricity surge and provide money-saving, eco-friendly tips."},
+                {"role": "user", "content": "Explain this electricity surge and provide money-saving, eco-friendly tips as valid JSON."},
             ],
+            schema_model=_AnomalyRCAOutput,
+            models=[preferred_model, "openai/gpt-oss-20b"],
             temperature=0.2,
             max_tokens=800,
         )
-        content = response.choices[0].message.content
-        match = re.search(r"\{[\s\S]*\}", content)
-        if match:
-            return json.loads(match.group(0))
+        if validated is not None and validated.summary.strip():
+            payload = validated.model_dump()
+            payload["rootCauses"] = [c.strip() for c in payload["rootCauses"] if c and c.strip()] or [
+                "Elevated cooling and peak-hour appliance demand across connected feeders."
+            ]
+            payload["recommendedMitigations"] = [m.strip() for m in payload["recommendedMitigations"] if m and m.strip()] or [
+                "Shift high-draw appliances outside 18:00–22:00 peak hours and keep AC at 24°C."
+            ]
+            payload["sources"] = [s for s in payload["sources"] if s] or ["src-1", "src-2"]
+            payload["confidenceScore"] = max(0.0, min(1.0, float(payload["confidenceScore"])))
+            return payload
+        if llm_res.error:
+            print(f"[Anomaly RCA Error]: {llm_res.error}")
     except Exception as e:
         print(f"[Anomaly RCA Error]: {e}")
 

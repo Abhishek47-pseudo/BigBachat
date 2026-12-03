@@ -442,6 +442,8 @@ class RequestDispatcher:
             source_type=SourceType.RAG_KNOWLEDGE,
             status=status,
         )
+        if rag_res.get("structuredSections") and isinstance(ui_formatted, dict):
+            ui_formatted["sections"] = rag_res["structuredSections"]
 
         return ChatMessageResponse(
             requestId=trace.request_id,

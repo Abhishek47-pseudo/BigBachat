@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from schemas.response_contract import ResponseStatus, StructuredAIResponse
+from services.llm_client import normalize_markdown_for_chat
 
 _STATUS_BADGES = {
     ResponseStatus.VERIFIED: {"label": "Verified", "tone": "success"},
@@ -24,11 +25,7 @@ class ResponseFormatter:
 
     @staticmethod
     def format_for_ui(contract: StructuredAIResponse) -> Dict[str, Any]:
-        text = (contract.answer_text or "").strip()
-        # Normalize excessive blank lines and duplicate units
-        text = text.replace("MW MW", "MW").replace("kW kW", "kW")
-        while "\n\n\n" in text:
-            text = text.replace("\n\n\n", "\n\n")
+        text = normalize_markdown_for_chat(contract.answer_text or "")
 
         if not contract.is_complete:
             text = (
