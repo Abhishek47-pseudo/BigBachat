@@ -156,14 +156,31 @@ export default function JourneyScreen({ onOpenProfile }) {
 
           <TouchableOpacity
             onPress={() => handleAction('daily_checkin')}
-            disabled={journey.checked_in_today}
+            disabled={journey.checked_in_today || journey.daily_checkin_locked}
             style={[
               styles.checkinBtn,
-              { backgroundColor: journey.checked_in_today ? theme.inputBg : theme.primary },
+              {
+                backgroundColor:
+                  journey.checked_in_today || journey.daily_checkin_locked ? theme.inputBg : theme.primary,
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 6,
+              },
             ]}
           >
-            <Text style={{ color: journey.checked_in_today ? theme.textSecondary : '#FFFFFF', fontWeight: '700' }}>
-              {journey.checked_in_today ? 'Checked In Today (+10 XP Claimed)' : 'Daily Energy Check-In (+10 XP)'}
+            {(journey.checked_in_today || journey.daily_checkin_locked) && (
+              <Ionicons name="lock-closed" size={15} color={theme.textSecondary} />
+            )}
+            <Text
+              style={{
+                color:
+                  journey.checked_in_today || journey.daily_checkin_locked ? theme.textSecondary : '#FFFFFF',
+                fontWeight: '700',
+              }}
+            >
+              {journey.checked_in_today || journey.daily_checkin_locked
+                ? 'Checked In Today · Locked until next cycle (+10 XP)'
+                : 'Daily Energy Check-In (+10 XP)'}
             </Text>
           </TouchableOpacity>
         </View>

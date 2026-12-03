@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,13 +6,18 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
+  Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { getEcoGamificationDashboard, logEcoAction } from '../services/api';
+import {
+  getEcoGamificationDashboard,
+  logEcoAction,
+} from '../services/api';
 
 export default function EcoGamificationCard({
   meterId = 'MTR-001',
+  householdId = 'HH-001',
   onAskAssistant,
 }) {
   const { theme } = useTheme();
@@ -21,53 +26,96 @@ export default function EcoGamificationCard({
   const [activeTab, setActiveTab] = useState('carbon'); // 'carbon' | 'badges' | 'rank'
   const [selectedBadge, setSelectedBadge] = useState(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState(null);
+  const [completedNotif, setCompletedNotif] = useState(null);
   const [loggingAction, setLoggingAction] = useState(false);
+  const verifiedPulse = useRef(new Animated.Value(1)).current;
+  const prevVerifiedSetRef = useRef(new Set());
 
-  // Fetch gamification profile
-  const fetchDashboard = async () => {
+  const triggerVerifiedAnimation = () => {
+    verifiedPulse.setValue(0.92);
+    Animated.spring(verifiedPulse, {
+      toValue: 1,
+      friction: 4,
+      tension: 120,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Fetch gamification profile (silently on background refreshes)
+  const fetchDashboard = async (silent = false) => {
     try {
-      setLoading(true);
-      const res = await getEcoGamificationDashboard(meterId);
+      if (!silent) setLoading(true);
+      const res = await getEcoGamificationDashboard(meterId, householdId);
       setData(res);
+
+      const newlyCompleted = Array.isArray(res?.newlyCompletedQuests)
+        ? res.newlyCompletedQuests
+        : [];
+      const currentVerified = new Set(
+        (res?.quests || [])
+          .filter(q => q.validation_status === 'VERIFIED')
+          .map(q => q.quest_id)
+      );
+
+      let notifPayload = null;
+      if (newlyCompleted.length > 0) {
+        const first = newlyCompleted[0];
+        notifPayload = {
+          title: `Quest Completed: ${first.title}`,
+          message:
+            newlyCompleted.length > 1
+              ? `${newlyCompleted.length} quests auto-completed from your live energy savings!`
+              : first.message,
+        };
+      } else if (prevVerifiedSetRef.current.size > 0) {
+        const newlySeen = (res?.quests || []).find(
+          q =>
+            q.validation_status === 'VERIFIED' &&
+            !prevVerifiedSetRef.current.has(q.quest_id)
+        );
+        if (newlySeen) {
+          notifPayload = {
+            title: `Quest Completed: ${newlySeen.title}`,
+            message: `+${newlySeen.reward_points} XP & ${newlySeen.reward_co2_kg} kg CO₂ auto-awarded!`,
+          };
+        }
+      }
+
+      prevVerifiedSetRef.current = currentVerified;
+
+      if (notifPayload) {
+        triggerVerifiedAnimation();
+        setCompletedNotif(notifPayload);
+        setTimeout(() => {
+          setCompletedNotif(null);
+        }, 8000);
+      }
     } catch (err) {
       console.warn('Failed to load gamification dashboard:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDashboard();
-  }, [meterId]);
+    fetchDashboard(false);
+    const interval = setInterval(() => {
+      fetchDashboard(true);
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [meterId, householdId]);
 
-  // Handle logging an action
+  // Handle logging an action (submits PENDING claim — never instant-awards points)
   const handleLogAction = async actionId => {
     if (loggingAction) return;
     try {
       setLoggingAction(true);
-      const res = await logEcoAction(meterId, actionId);
+      const res = await logEcoAction(meterId, actionId, null, householdId);
       setActionSuccessMsg(res.congratulationsMessage);
-
-      // Update state locally
-      if (data) {
-        setData(prev => {
-          const prevPoints = prev.userProfile.totalEcoPoints;
-          const newPoints = prevPoints + res.pointsAwarded;
-          return {
-            ...prev,
-            userProfile: {
-              ...prev.userProfile,
-              totalEcoPoints: newPoints,
-              pointsInCurrentLevel: Math.min(500, prev.userProfile.pointsInCurrentLevel + res.pointsAwarded),
-              levelProgressPercent: Math.min(100, Math.round(((prev.userProfile.pointsInCurrentLevel + res.pointsAwarded) / 500) * 100)),
-            },
-          };
-        });
-      }
-
+      await fetchDashboard(true);
       setTimeout(() => {
         setActionSuccessMsg(null);
-      }, 4000);
+      }, 4500);
     } catch (err) {
       console.warn('Failed to log eco action:', err);
     } finally {
@@ -532,26 +580,100 @@ export default function EcoGamificationCard({
         </View>
       )}
 
+      {/* Auto-Completed Quest Notification Banner */}
+      {completedNotif && (
+        <Animated.View
+          style={[
+            styles.questCompletedBanner,
+            {
+              transform: [{ scale: verifiedPulse }],
+              backgroundColor: theme.successBg || '#DCFCE7',
+              borderColor: theme.success || '#16A34A',
+            },
+          ]}
+        >
+          <Ionicons name="trophy" size={18} color={theme.success || '#16A34A'} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.questCompletedNotifTitle, { color: theme.success || '#15803D' }]}>
+              {completedNotif.title}
+            </Text>
+            <Text style={[styles.questCompletedNotifMsg, { color: theme.textPrimary }]}>
+              {completedNotif.message}
+            </Text>
+          </View>
+          <TouchableOpacity onPress={() => setCompletedNotif(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close" size={16} color={theme.textSecondary} />
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+
       {/* 7. Daily Eco-Quest Card */}
       {dailyQuest && (
-        <View style={[styles.questCard, { backgroundColor: theme.cardBgElevated, borderColor: theme.cardBorder }]}>
+        <View
+          style={[
+            styles.questCard,
+            {
+              backgroundColor: theme.cardBgElevated,
+              borderColor: dailyQuest.isCompleted ? theme.success : theme.cardBorder,
+            },
+          ]}
+        >
           <View style={styles.questHeaderRow}>
             <View style={styles.questTitleRow}>
-              <Ionicons name="flash-outline" size={16} color="#F59E0B" />
+              <Ionicons
+                name={dailyQuest.isCompleted ? 'checkmark-circle' : 'flash-outline'}
+                size={16}
+                color={dailyQuest.isCompleted ? theme.success : '#F59E0B'}
+              />
               <Text style={[styles.questTitleText, { color: theme.textPrimary }]}>
                 {dailyQuest.title}
               </Text>
             </View>
-            <View style={styles.questRewardPill}>
-              <Text style={styles.questRewardText}>+{dailyQuest.rewardPoints} XP</Text>
+            <View
+              style={[
+                styles.questRewardPill,
+                dailyQuest.isCompleted && { backgroundColor: theme.successBg || '#DCFCE7' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.questRewardText,
+                  dailyQuest.isCompleted && { color: theme.success || '#15803D' },
+                ]}
+              >
+                {dailyQuest.isCompleted || dailyQuest.locked ? 'LOCKED · DONE' : `+${dailyQuest.rewardPoints} XP`}
+              </Text>
             </View>
           </View>
           <Text style={[styles.questDescText, { color: theme.textSecondary }]}>
             {dailyQuest.description}
           </Text>
+          {typeof dailyQuest.progressPct === 'number' && (
+            <View style={{ marginTop: 8 }}>
+              <View style={styles.questProgressMetaRow}>
+                <Text style={[styles.questTimeText, { color: theme.textSecondary }]}>
+                  {dailyQuest.progressLabel || 'Tracking progress'}
+                </Text>
+                <Text style={[styles.questTimeText, { color: dailyQuest.isCompleted ? theme.success : theme.primary, fontWeight: '700' }]}>
+                  {Math.round(dailyQuest.progressPct)}%
+                </Text>
+              </View>
+              <View style={[styles.questProgressTrack, { backgroundColor: theme.cardHover || '#1E293B' }]}>
+                <View
+                  style={[
+                    styles.questProgressFill,
+                    {
+                      width: `${Math.min(100, Math.max(0, dailyQuest.progressPct))}%`,
+                      backgroundColor: dailyQuest.isCompleted ? theme.success : theme.primary,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          )}
           <View style={styles.questFooterRow}>
             <Text style={[styles.questTimeText, { color: theme.textMuted }]}>
-              ⏳ {dailyQuest.timeRemaining}
+              {dailyQuest.isCompleted || dailyQuest.locked ? '🔒 Locked until next cycle' : `⏳ ${dailyQuest.timeRemaining}`}
             </Text>
             <Text style={[styles.questCo2Badge, { color: theme.success }]}>
               🌱 Offsets ~{dailyQuest.rewardCo2Kg} kg CO₂
@@ -560,10 +682,147 @@ export default function EcoGamificationCard({
         </View>
       )}
 
+      {/* 7b. Live Auto-Tracked Energy Quests */}
+      {Array.isArray(data?.quests) && data.quests.length > 0 && (
+        <View style={{ gap: 8, marginTop: 12 }}>
+          <Text style={[styles.sectionSmallTitle, { color: theme.textSecondary }]}>
+            LIVE ENERGY QUESTS (AUTO-TRACKED)
+          </Text>
+          {data.quests.map(q => {
+            const st = q.validation_status || 'AVAILABLE';
+            const isVerified = st === 'VERIFIED';
+            const progressPct = typeof q.progress_pct === 'number' ? q.progress_pct : isVerified ? 100 : 0;
+            const isOnTheWay = !isVerified && progressPct > 0;
+            const statusLabel = isVerified || q.locked
+              ? 'LOCKED · DONE'
+              : isOnTheWay
+              ? 'ON THE WAY'
+              : 'ACTIVE';
+            const badgeBg = isVerified
+              ? theme.successBg
+              : isOnTheWay
+              ? theme.primaryLight
+              : theme.cardHover;
+            const badgeColor = isVerified
+              ? theme.success
+              : isOnTheWay
+              ? theme.primary
+              : theme.textSecondary;
+
+            const Wrapper = isVerified ? Animated.View : View;
+            const wrapperStyle = isVerified ? { transform: [{ scale: verifiedPulse }] } : {};
+
+            return (
+              <Wrapper
+                key={q.quest_id}
+                style={[
+                  styles.questCard,
+                  wrapperStyle,
+                  {
+                    marginTop: 2,
+                    backgroundColor: theme.cardBgElevated,
+                    borderColor: isVerified
+                      ? theme.success
+                      : isOnTheWay
+                      ? theme.primary
+                      : theme.cardBorder,
+                  },
+                ]}
+              >
+                <View style={styles.questHeaderRow}>
+                  <View style={styles.questTitleRow}>
+                    <Ionicons
+                      name={isVerified ? 'checkmark-circle' : q.icon || 'flash-outline'}
+                      size={15}
+                      color={isVerified ? theme.success : theme.primary}
+                    />
+                    <Text style={[styles.questTitleText, { color: theme.textPrimary }]}>{q.title}</Text>
+                  </View>
+                  <View style={[styles.questRewardPill, { backgroundColor: badgeBg }]}>
+                    <Text style={[styles.questRewardText, { color: badgeColor }]}>{statusLabel}</Text>
+                  </View>
+                </View>
+
+                <Text style={[styles.questDescText, { color: theme.textPrimary }]}>
+                  {q.action_required}
+                </Text>
+                <Text style={[styles.questTimeText, { color: theme.textSecondary, marginTop: 2 }]}>
+                  {q.why_saves_energy}
+                </Text>
+
+                {/* Progress Bar */}
+                <View style={{ marginTop: 8 }}>
+                  <View style={styles.questProgressMetaRow}>
+                    <Text style={[styles.questTimeText, { color: theme.textSecondary }]}>
+                      {q.progress_label || 'Monitoring live telemetry'}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.questTimeText,
+                        { color: isVerified ? theme.success : theme.primary, fontWeight: '700' },
+                      ]}
+                    >
+                      {Math.round(progressPct)}%
+                    </Text>
+                  </View>
+                  <View style={[styles.questProgressTrack, { backgroundColor: theme.cardHover || '#1E293B' }]}>
+                    <View
+                      style={[
+                        styles.questProgressFill,
+                        {
+                          width: `${Math.min(100, Math.max(0, progressPct))}%`,
+                          backgroundColor: isVerified ? theme.success : theme.primary,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+
+                {/* LLM-Generated Motivational Hint */}
+                {!!q.motivational_hint && (
+                  <View
+                    style={[
+                      styles.questHintBox,
+                      {
+                        backgroundColor: theme.cardHover || 'rgba(20, 184, 166, 0.08)',
+                        borderColor: theme.cardBorder,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="sparkles-outline" size={14} color={theme.primary} style={{ marginTop: 1 }} />
+                    <Text style={[styles.questHintText, { color: theme.textSecondary }]}>
+                      {q.motivational_hint}
+                    </Text>
+                  </View>
+                )}
+
+                <View style={styles.questFooterRow}>
+                  <Text style={[styles.questTimeText, { color: theme.textMuted }]}>
+                    ⏱ {q.expected_duration_minutes} min · +{q.reward_points} XP
+                  </Text>
+                  {isVerified || q.locked ? (
+                    <Text style={[styles.questCo2Badge, { color: theme.success }]}>
+                      🔒 Completed · Unlocks next cycle (+{q.reward_points} XP)
+                    </Text>
+                  ) : (
+                    <Text style={[styles.questTimeText, { color: isOnTheWay ? theme.primary : theme.textMuted }]}>
+                      {q.remaining_label || 'Auto-completes on target'}
+                    </Text>
+                  )}
+                </View>
+              </Wrapper>
+            );
+          })}
+        </View>
+      )}
+
       {/* 8. Interactive 1-Tap Action Logging */}
       <View style={styles.actionSection}>
-        <Text style={[styles.sectionSmallTitle, { color: theme.textSecondary, marginBottom: 8 }]}>
+        <Text style={[styles.sectionSmallTitle, { color: theme.textSecondary, marginBottom: 4 }]}>
           LOG TODAY'S ECO-ACTION (+XP)
+        </Text>
+        <Text style={[styles.questTimeText, { color: theme.textMuted, marginBottom: 8 }]}>
+          Daily actions lock once logged/completed and unlock in the next daily cycle.
         </Text>
 
         {actionSuccessMsg && (
@@ -576,31 +835,72 @@ export default function EcoGamificationCard({
         )}
 
         <View style={styles.actionChipsWrap}>
-          {actionOptions.map(action => (
-            <TouchableOpacity
-              key={action.id}
-              style={[
-                styles.actionChip,
-                {
-                  backgroundColor: theme.cardBgElevated,
-                  borderColor: theme.cardBorder,
-                },
-              ]}
-              onPress={() => handleLogAction(action.id)}
-              activeOpacity={0.7}
-              disabled={loggingAction}
-            >
-              <Ionicons name={action.icon} size={15} color={theme.primary} />
-              <Text style={[styles.actionChipLabel, { color: theme.textPrimary }]}>
-                {action.label}
-              </Text>
-              <View style={[styles.actionPointsPill, { backgroundColor: theme.primaryLight || '#CCFBF1' }]}>
-                <Text style={[styles.actionPointsText, { color: theme.primary }]}>
-                  +{action.points}
+          {actionOptions.map(action => {
+            const isLocked = Boolean(
+              action.locked ||
+                action.completedToday ||
+                action.status === 'VERIFIED' ||
+                action.status === 'PENDING'
+            );
+            const isCompleted = Boolean(action.completedToday || action.status === 'VERIFIED');
+            return (
+              <TouchableOpacity
+                key={action.id}
+                style={[
+                  styles.actionChip,
+                  {
+                    backgroundColor: isLocked ? (theme.inputBg || theme.cardHover) : theme.cardBgElevated,
+                    borderColor: isCompleted ? theme.success : theme.cardBorder,
+                    opacity: isLocked ? 0.78 : 1,
+                  },
+                ]}
+                onPress={() => handleLogAction(action.id)}
+                activeOpacity={0.7}
+                disabled={loggingAction || isLocked}
+              >
+                <Ionicons
+                  name={isCompleted ? 'checkmark-circle' : isLocked ? 'lock-closed' : action.icon}
+                  size={15}
+                  color={isCompleted ? theme.success : isLocked ? theme.textMuted : theme.primary}
+                />
+                <Text
+                  style={[
+                    styles.actionChipLabel,
+                    { color: isLocked ? theme.textSecondary : theme.textPrimary },
+                  ]}
+                >
+                  {action.label}
                 </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+                <View
+                  style={[
+                    styles.actionPointsPill,
+                    {
+                      backgroundColor: isCompleted
+                        ? (theme.successBg || '#DCFCE7')
+                        : isLocked
+                        ? (theme.cardHover || '#E2E8F0')
+                        : (theme.primaryLight || '#CCFBF1'),
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.actionPointsText,
+                      {
+                        color: isCompleted
+                          ? (theme.success || '#15803D')
+                          : isLocked
+                          ? theme.textSecondary
+                          : theme.primary,
+                      },
+                    ]}
+                  >
+                    {isCompleted ? 'DONE' : isLocked ? 'LOCKED' : `+${action.points}`}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 
@@ -1120,6 +1420,53 @@ const styles = StyleSheet.create({
   questCo2Badge: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  questCompletedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    marginTop: 14,
+  },
+  questCompletedNotifTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  questCompletedNotifMsg: {
+    fontSize: 11,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  questProgressMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  questProgressTrack: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  questProgressFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  questHintBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    padding: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 8,
+  },
+  questHintText: {
+    fontSize: 11,
+    lineHeight: 15,
+    flex: 1,
   },
   actionSection: {
     marginTop: 14,

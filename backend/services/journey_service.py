@@ -347,12 +347,18 @@ def get_energy_journey(db: Session, user: User) -> Dict[str, Any]:
     )
 
     level_info = compute_level(gam.xp)
+    checked_in_today = gam.last_check_in_date == today.isoformat()
+    next_unlock_at = datetime.combine(today + timedelta(days=1), datetime.min.time()).isoformat()
     return {
         **level_info,
         "current_streak": gam.current_streak,
         "longest_streak": gam.longest_streak,
         "last_check_in_date": gam.last_check_in_date,
-        "checked_in_today": gam.last_check_in_date == today.isoformat(),
+        "checked_in_today": checked_in_today,
+        "daily_checkin_locked": checked_in_today,
+        "cycle_period": "daily",
+        "cycle_date": today.isoformat(),
+        "next_unlock_at": next_unlock_at,
         "weekly_calendar": _build_weekly_calendar(history),
         "challenges": challenges,
         "achievements": achievements,

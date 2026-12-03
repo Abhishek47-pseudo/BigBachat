@@ -330,6 +330,87 @@ class RecommendationLog(Base):
     household = relationship("Household", back_populates="recommendation_logs")
 
 
+class ApplianceDeviceState(Base):
+    __tablename__ = "appliance_device_states"
+    __table_args__ = (
+        UniqueConstraint("household_id", "appliance_id", name="uq_household_appliance"),
+    )
+
+    id = Column(String, primary_key=True, default=_new_uuid)
+    household_id = Column(String, default="HH-001", nullable=False, index=True)
+    meter_id = Column(String, default="MTR-001", nullable=False, index=True)
+    appliance_id = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    category = Column(String, default="general", nullable=False)
+    icon = Column(String, default="flash-outline", nullable=False)
+    rated_kw = Column(Float, default=1.0, nullable=False)
+    quantity = Column(Integer, default=1, nullable=False)
+    active_count = Column(Integer, default=0, nullable=False)
+    is_blocked = Column(Boolean, default=False, nullable=False)
+    default_state = Column(String, default="OFF", nullable=False)  # ON | OFF
+    current_state = Column(String, default="OFF", nullable=False)  # ON | OFF | UNCERTAIN
+    power_kw = Column(Float, default=0.0, nullable=False)
+    data_source = Column(String, default="inferred", nullable=False)  # observed | inferred | simulated
+    confidence = Column(Float, default=0.75, nullable=False)
+    has_smart_plug = Column(Boolean, default=False, nullable=False)
+    last_transition_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class ApplianceTelemetrySample(Base):
+    __tablename__ = "appliance_telemetry_samples"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    household_id = Column(String, default="HH-001", nullable=False, index=True)
+    meter_id = Column(String, default="MTR-001", nullable=False, index=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    aggregate_kw = Column(Float, nullable=False)
+    baseline_kw = Column(Float, default=0.8, nullable=False)
+    source_mode = Column(String, default="normal", nullable=False)  # normal | developer | smart_plug
+    appliance_snapshot_json = Column(Text, default="{}", nullable=False)
+
+
+class QuestClaim(Base):
+    __tablename__ = "quest_claims"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    household_id = Column(String, default="HH-001", nullable=False, index=True)
+    user_id = Column(String, nullable=True, index=True)
+    meter_id = Column(String, default="MTR-001", nullable=False, index=True)
+    quest_id = Column(String, nullable=False, index=True)
+    action_id = Column(String, nullable=False)
+    appliance_id = Column(String, nullable=True, index=True)
+    rule_type = Column(String, nullable=False)  # ac_shutdown | geyser_shutdown | consumption_reduction | off_peak_usage
+    status = Column(String, default="PENDING", nullable=False, index=True)  # PENDING | VERIFIED | REJECTED | INCONCLUSIVE
+    submitted_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    evaluation_window_start = Column(DateTime, nullable=False)
+    evaluation_window_end = Column(DateTime, nullable=False)
+    evaluated_at = Column(DateTime, nullable=True)
+    required_duration_minutes = Column(Integer, default=30, nullable=False)
+    baseline_kwh = Column(Float, nullable=True)
+    observed_kwh = Column(Float, nullable=True)
+    confidence_score = Column(Float, default=0.0, nullable=False)
+    reward_points = Column(Integer, default=0, nullable=False)
+    reward_co2_kg = Column(Float, default=0.0, nullable=False)
+    reward_awarded = Column(Boolean, default=False, nullable=False)
+    idempotency_key = Column(String, unique=True, index=True, nullable=False)
+    custom_note = Column(Text, nullable=True)
+    evidence_json = Column(Text, default="{}", nullable=False)
+    failure_reason = Column(Text, nullable=True)
+
+
+class QuestValidationAuditLog(Base):
+    __tablename__ = "quest_validation_audit_logs"
+
+    id = Column(String, primary_key=True, default=_new_uuid, index=True)
+    claim_id = Column(String, ForeignKey("quest_claims.id", ondelete="CASCADE"), nullable=False, index=True)
+    household_id = Column(String, nullable=False, index=True)
+    event_type = Column(String, nullable=False)  # CLAIM_SUBMITTED | EVIDENCE_COLLECTED | VALIDATION_DECISION | REWARD_ALLOCATED | DUPLICATE_BLOCKED
+    outcome = Column(String, nullable=False)  # PENDING | VERIFIED | REJECTED | INCONCLUSIVE
+    details_json = Column(Text, default="{}", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+
 # Create tables on startup and apply managed schema migrations
 Base.metadata.create_all(bind=engine)
 try:

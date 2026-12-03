@@ -19,6 +19,8 @@ import InteractiveEnergyChart from '../components/InteractiveEnergyChart';
 import ExplainThisModal from '../components/ExplainThisModal';
 import BillEstimatorCard from '../components/BillEstimatorCard';
 import EcoGamificationCard from '../components/EcoGamificationCard';
+import ApplianceMonitorCard from '../components/ApplianceMonitorCard';
+import DeveloperModeModal from '../components/DeveloperModeModal';
 import IntegrationsHealthCard from '../components/IntegrationsHealthCard';
 import { OverviewSkeleton } from '../components/SkeletonLoader';
 import { KPI_DATA, SPARKLINE_24H, RECENT_ALERTS, getSparkline24H } from '../data/mockData';
@@ -45,6 +47,8 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
   const [integrationsHealth, setIntegrationsHealth] = useState(null);
   const [activeNotifications, setActiveNotifications] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [devModeVisible, setDevModeVisible] = useState(false);
+  const [applianceRefreshKey, setApplianceRefreshKey] = useState(0);
   const [lastUpdated, setLastUpdated] = useState(() => `Updated at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
 
   const fetchLiveData = async () => {
@@ -232,9 +236,19 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
             onAskAssistant={onAskAssistant}
           />
 
+          {/* Section: Live Appliance Intelligence (Normal Mode) */}
+          <ApplianceMonitorCard
+            householdId={activeHousehold?.id || 'HH-001'}
+            meterId={activeMeterId || 'MTR-001'}
+            refreshKey={applianceRefreshKey}
+            onOpenDeveloperMode={() => setDevModeVisible(true)}
+          />
+
           {/* Section: Module 6 - Eco-Gamification & Carbon Offset Tracker */}
           <EcoGamificationCard
-            meterId="MTR-001"
+            key={`gami-${applianceRefreshKey}`}
+            meterId={activeMeterId || 'MTR-001'}
+            householdId={activeHousehold?.id || 'HH-001'}
             onAskAssistant={onAskAssistant}
           />
 
@@ -430,6 +444,14 @@ export default function OverviewScreen({ onNavigateToTab, onOpenAnomalyDetail, o
           </TouchableOpacity>
         </ScrollView>
       )}
+
+      <DeveloperModeModal
+        visible={devModeVisible}
+        onClose={() => setDevModeVisible(false)}
+        householdId={activeHousehold?.id || 'HH-001'}
+        meterId={activeMeterId || 'MTR-001'}
+        onDataChanged={() => setApplianceRefreshKey(k => k + 1)}
+      />
     </View>
   );
 }

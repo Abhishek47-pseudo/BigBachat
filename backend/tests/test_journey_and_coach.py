@@ -22,12 +22,16 @@ def test_energy_journey_xp_idempotency_and_achievements(client):
     assert j0.json()["level"] == "Energy Explorer"
     assert len(j0.json()["weekly_calendar"]) == 7
 
-    # Daily check-in awards 10 XP
+    # Daily check-in awards 10 XP and locks for the daily cycle
     c1 = client.post("/api/gamification/journey/event", json={"event_type": "daily_checkin"}, headers=h)
     assert c1.status_code == 200
     assert c1.json()["duplicate"] is False
     assert c1.json()["xp_awarded"] == 10
     assert c1.json()["journey"]["current_streak"] == 1
+    assert c1.json()["journey"]["checked_in_today"] is True
+    assert c1.json()["journey"]["daily_checkin_locked"] is True
+    assert c1.json()["journey"]["cycle_period"] == "daily"
+    assert c1.json()["journey"]["next_unlock_at"]
 
     # Duplicate daily check-in is idempotent (0 XP)
     c2 = client.post("/api/gamification/journey/event", json={"event_type": "daily_checkin"}, headers=h)

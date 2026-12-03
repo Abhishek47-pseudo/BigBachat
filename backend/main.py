@@ -31,6 +31,7 @@ from api.explainability import router as explainability_router
 from api.integrations import router as integrations_router
 from api.notifications import router as notifications_router
 from api.personalisation import router as personalisation_router
+from api.appliances import router as appliances_router
 
 settings = get_settings()
 configure_logging(level=settings.log_level, log_format=settings.log_format)
@@ -76,6 +77,7 @@ app.include_router(explainability_router)
 app.include_router(integrations_router)
 app.include_router(notifications_router)
 app.include_router(personalisation_router)
+app.include_router(appliances_router)
 
 
 @app.get("/")

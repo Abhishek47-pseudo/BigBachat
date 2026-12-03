@@ -519,9 +519,11 @@ export async function simulateBilling(payload) {
 /**
  * Fetch Eco-Gamification & Carbon Offset Dashboard (Module 6)
  */
-export async function getEcoGamificationDashboard(meterId = 'MTR-001') {
+export async function getEcoGamificationDashboard(meterId = 'MTR-001', householdId = 'HH-001') {
   try {
-    const res = await fetch(`${API_BASE_URL}/gamification/dashboard?meter_id=${meterId}`);
+    const res = await fetch(
+      `${API_BASE_URL}/gamification/dashboard?meter_id=${encodeURIComponent(meterId)}&household_id=${encodeURIComponent(householdId)}`
+    );
     if (!res.ok) throw new Error(`Status ${res.status}`);
     return await res.json();
   } catch (err) {
@@ -694,27 +696,28 @@ export async function getEcoGamificationDashboard(meterId = 'MTR-001') {
 /**
  * Log an Eco Action to earn points and advance streaks (Module 6)
  */
-export async function logEcoAction(meterId = 'MTR-001', actionId = 'shifted_laundry', customNote = null) {
+export async function logEcoAction(meterId = 'MTR-001', actionId = 'shifted_laundry', customNote = null, householdId = 'HH-001') {
   try {
     const res = await fetch(`${API_BASE_URL}/gamification/log-action`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ meterId, actionId, customNote }),
+      body: JSON.stringify({ meterId, householdId, actionId, customNote }),
     });
     if (!res.ok) throw new Error(`Status ${res.status}`);
     return await res.json();
   } catch (err) {
     console.warn('[API] logEcoAction fallback:', err);
     return {
-      status: 'SUCCESS',
+      status: 'PENDING',
       meterId,
+      householdId,
       actionId,
       actionLabel: 'Logged Eco Action',
-      pointsAwarded: 40,
-      co2SavedKg: 0.98,
-      newTotalPoints: 1460,
-      streakIncremented: true,
-      congratulationsMessage: 'Great job! You earned +40 Eco-Points and prevented 0.98 kg of CO2 emissions.',
+      pointsAwarded: 0,
+      potentialRewardPoints: 40,
+      co2SavedKg: 0.0,
+      streakIncremented: false,
+      congratulationsMessage: 'Claim submitted as PENDING. Rewards will be awarded once telemetry verifies the action.',
     };
   }
 }
@@ -1281,6 +1284,91 @@ export async function recordRecommendationAction(householdId, payload) {
 
 export async function getRecommendationHistory(householdId) {
   const res = await authFetch(`${API_BASE_URL}/personalisation/recommendations/${encodeURIComponent(householdId)}/history`);
+  return _parseJsonOrThrow(res);
+}
+
+// ============================================================================
+// Dual-Mode Appliance State, Temporal NILM & Evidence-Based Quest Validation
+// ============================================================================
+
+export async function getAppliancesState(householdId = 'HH-001', meterId = 'MTR-001', mode = 'normal') {
+  const res = await authFetch(
+    `${API_BASE_URL}/appliances/state?household_id=${encodeURIComponent(householdId)}&meter_id=${encodeURIComponent(meterId)}&mode=${encodeURIComponent(mode)}`
+  );
+  return _parseJsonOrThrow(res);
+}
+
+export async function devToggleAppliance(payload) {
+  const res = await authFetch(`${API_BASE_URL}/appliances/dev/toggle`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function devConfigureAppliance(payload) {
+  const res = await authFetch(`${API_BASE_URL}/appliances/dev/configure`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function devGenerateTelemetry(payload) {
+  const res = await authFetch(`${API_BASE_URL}/appliances/dev/telemetry`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function devRandomizeAppliances(payload) {
+  const res = await authFetch(`${API_BASE_URL}/appliances/dev/randomize`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function devSimulateQuestScenario(payload) {
+  const res = await authFetch(`${API_BASE_URL}/appliances/dev/simulate-quest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function submitQuestClaim(payload) {
+  const res = await authFetch(`${API_BASE_URL}/gamification/claims`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function evaluateQuestClaim(claimId) {
+  const res = await authFetch(`${API_BASE_URL}/gamification/claims/${encodeURIComponent(claimId)}/evaluate`, {
+    method: 'POST',
+  });
+  return _parseJsonOrThrow(res);
+}
+
+export async function getQuestClaims(householdId = 'HH-001') {
+  const res = await authFetch(`${API_BASE_URL}/gamification/claims?household_id=${encodeURIComponent(householdId)}`);
+  return _parseJsonOrThrow(res);
+}
+
+export async function getQuestAuditLogs(householdId = 'HH-001', claimId = null) {
+  const qs = claimId
+    ? `household_id=${encodeURIComponent(householdId)}&claim_id=${encodeURIComponent(claimId)}`
+    : `household_id=${encodeURIComponent(householdId)}`;
+  const res = await authFetch(`${API_BASE_URL}/gamification/audit-logs?${qs}`);
   return _parseJsonOrThrow(res);
 }
 

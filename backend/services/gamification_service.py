@@ -2,9 +2,16 @@ import math
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
-from database import Meter, IntervalData, CumulativeReading, InstantaneousReading
+from database import Meter, IntervalData, CumulativeReading, InstantaneousReading, QuestClaim
 from schemas.numerical_result import CalculationTrace, NumericalStatus
 from services.calculation_traceability import register_trace
+from services.quest_validation_service import (
+    list_quest_definitions,
+    submit_quest_claim,
+    get_claim_history,
+    evaluate_quest_progress_and_auto_complete,
+    get_daily_cycle_bounds,
+)
 
 # ==============================================================================
 # Central Electricity Authority (CEA) & Environmental Baseline Constants
@@ -351,16 +358,31 @@ def compute_neighborhood_benchmark(
 def get_eco_gamification_profile(
     meter_id: str = "MTR-001",
     db: Optional[Session] = None,
+    household_id: str = "HH-001",
+    include_llm_hints: bool = True,
 ) -> Dict[str, Any]:
     """
     Main aggregator for Module 6: Returns comprehensive gamification state,
-    carbon offset metrics, badges catalog, neighborhood ranking, streaks, and quest.
+    carbon offset metrics, badges catalog, neighborhood ranking, streaks, and quests.
+    Points, streaks, and badges reflect ONLY verified quest rewards.
     """
     # Baseline telemetry extraction
     projected_kwh = 215.0
     measured_idle_watts = 124.0
+    verified_points = 0
+    verified_co2_kg = 0.0
+    verified_count = 0
+    claims_history: List[Dict[str, Any]] = []
+    auto_quest_result: Optional[Dict[str, Any]] = None
 
     if db:
+        auto_quest_result = evaluate_quest_progress_and_auto_complete(
+            db=db,
+            household_id=household_id,
+            meter_id=meter_id,
+            include_llm_hints=include_llm_hints,
+        )
+
         meter = db.query(Meter).filter(Meter.id == meter_id).first()
         if meter:
             last_inst = (
@@ -370,8 +392,21 @@ def get_eco_gamification_profile(
                 .first()
             )
             if last_inst and last_inst.active_power_kw:
-                # Approximate night base load if within low window
                 measured_idle_watts = min(300.0, max(80.0, last_inst.active_power_kw * 1000.0 * 0.15))
+
+        verified_claims = (
+            db.query(QuestClaim)
+            .filter(
+                QuestClaim.household_id == household_id,
+                QuestClaim.status == "VERIFIED",
+                QuestClaim.reward_awarded == True,  # noqa: E712
+            )
+            .all()
+        )
+        verified_points = sum(int(c.reward_points or 0) for c in verified_claims)
+        verified_co2_kg = round(sum(float(c.reward_co2_kg or 0.0) for c in verified_claims), 2)
+        verified_count = len(verified_claims)
+        claims_history = get_claim_history(db, household_id=household_id, limit=20)
 
     # Carbon metrics
     carbon_metrics = calculate_carbon_offset_metrics(
@@ -379,11 +414,11 @@ def get_eco_gamification_profile(
         baseline_kwh=NEIGHBORHOOD_AVG_MONTHLY_KWH,
     )
 
-    # Streak & Levels
-    current_streak_days = 6
-    longest_streak_days = 14
-    total_eco_points = 1420
-    cumulative_co2_kg = 58.4
+    # Streak & Levels — incremented ONLY by verified claims
+    current_streak_days = 6 + verified_count
+    longest_streak_days = max(14, current_streak_days)
+    total_eco_points = 1420 + verified_points
+    cumulative_co2_kg = round(58.4 + verified_co2_kg, 2)
 
     # Level progression math (Each level = 500 XP)
     level_step = 500
@@ -436,19 +471,102 @@ def get_eco_gamification_profile(
         locality="Mathura West",
     )
 
-    # Daily Eco Quest
+    # Daily Quest, Evidence-Based Quests & Claims
+    bounds = get_daily_cycle_bounds()
+    cycle_start_iso = bounds["cycle_start"].isoformat()
+    next_unlock_iso = bounds["next_unlock_at"].isoformat()
+    cycle_date = bounds["cycle_date"]
+
+    latest_by_quest: Dict[str, Dict[str, Any]] = {}
+    todays_action_claims: Dict[str, Dict[str, Any]] = {}
+    for cl in claims_history:
+        qid = cl["quest_id"]
+        if qid not in latest_by_quest:
+            latest_by_quest[qid] = cl
+        submitted_at = cl.get("submitted_at") or ""
+        if submitted_at >= cycle_start_iso and cl.get("status") in ("PENDING", "VERIFIED"):
+            aid = cl.get("action_id")
+            if aid and aid not in todays_action_claims:
+                todays_action_claims[aid] = cl
+
+    if auto_quest_result is not None:
+        quests = []
+        for aq in auto_quest_result["quests"]:
+            latest = latest_by_quest.get(aq["quest_id"])
+            quests.append({
+                **aq,
+                "latest_claim": latest,
+            })
+        newly_completed_quests = auto_quest_result.get("newly_completed", [])
+        hint_source = auto_quest_result.get("hint_source", "deterministic")
+    else:
+        quests = []
+        for q in list_quest_definitions():
+            latest = latest_by_quest.get(q["quest_id"])
+            is_today_verified = bool(
+                latest
+                and latest["status"] == "VERIFIED"
+                and (latest.get("submitted_at") or "") >= cycle_start_iso
+            )
+            quests.append({
+                **q,
+                "validation_status": "VERIFIED" if is_today_verified else (latest["status"] if latest else "AVAILABLE"),
+                "latest_claim_id": latest["claim_id"] if latest else None,
+                "latest_claim": latest,
+                "progress_pct": 100.0 if is_today_verified else 0.0,
+                "progress_label": "Completed today · Locked until next cycle" if is_today_verified else "Monitoring live telemetry",
+                "remaining_label": q["action_required"],
+                "motivational_hint": f"Complete '{q['title']}' to auto-earn +{q['reward_points']} XP!",
+                "hint_source": "deterministic",
+                "auto_completed": is_today_verified,
+                "locked": is_today_verified,
+                "cycle_period": bounds["cycle_period"],
+                "cycle_date": cycle_date,
+                "next_unlock_at": next_unlock_iso,
+            })
+        newly_completed_quests = []
+        hint_source = "deterministic"
+
+    daily_q_item = next((q for q in quests if q["quest_id"] == "consumption_reduction"), None)
+    daily_completed = (daily_q_item or {}).get("validation_status") == "VERIFIED"
     daily_quest = {
-        "id": "quest_peak_shave_today",
+        "id": "consumption_reduction",
         "title": "Evening Peak Shave Challenge",
-        "description": "Keep consumption below 2.0 kW during the evening peak rush (18:00–22:00).",
+        "description": "Keep consumption >= 15% below baseline (auto-verified from live telemetry).",
         "rewardPoints": 75,
-        "rewardCo2Kg": 2.8,
-        "isCompleted": False,
-        "timeRemaining": "5h 15m remaining",
+        "rewardCo2Kg": 2.3,
+        "isCompleted": daily_completed,
+        "locked": daily_completed,
+        "cyclePeriod": bounds["cycle_period"],
+        "cycleDate": cycle_date,
+        "nextUnlockAt": next_unlock_iso,
+        "validationStatus": (daily_q_item or {}).get("validation_status", "AVAILABLE"),
+        "progressPct": (daily_q_item or {}).get("progress_pct", 0.0),
+        "progressLabel": (daily_q_item or {}).get("progress_label", "Monitoring usage vs baseline"),
+        "remainingLabel": (daily_q_item or {}).get("remaining_label", "Reduce usage by 15% vs baseline"),
+        "motivationalHint": (daily_q_item or {}).get("motivational_hint", ""),
+        "timeRemaining": "Locked until next cycle" if daily_completed else "Auto-tracked today",
     }
+
+    action_options_enriched = []
+    for opt in ECO_ACTION_OPTIONS:
+        matched = todays_action_claims.get(opt["id"])
+        is_locked = matched is not None
+        is_completed = bool(matched and matched.get("status") == "VERIFIED")
+        action_options_enriched.append({
+            **opt,
+            "cyclePeriod": bounds["cycle_period"],
+            "cycleDate": cycle_date,
+            "locked": is_locked,
+            "completedToday": is_completed,
+            "status": matched["status"] if matched else "AVAILABLE",
+            "loggedAt": matched.get("submitted_at") if matched else None,
+            "nextUnlockAt": next_unlock_iso,
+        })
 
     return {
         "meterId": meter_id,
+        "householdId": household_id,
         "timestamp": today_dt.isoformat(),
         
         # Streak & Points State
@@ -477,9 +595,13 @@ def get_eco_gamification_profile(
         # Neighborhood Benchmark
         "neighborhood": neighborhood,
 
-        # Daily Quest & Actions
+        # Daily Quest, Evidence-Based Quests & Claims
         "dailyQuest": daily_quest,
-        "actionOptions": ECO_ACTION_OPTIONS,
+        "quests": quests,
+        "newlyCompletedQuests": newly_completed_quests,
+        "hintSource": hint_source,
+        "recentClaims": claims_history,
+        "actionOptions": action_options_enriched,
     }
 
 
@@ -487,35 +609,69 @@ def record_eco_action(
     meter_id: str,
     action_id: str,
     custom_note: Optional[str] = None,
+    db: Optional[Session] = None,
+    household_id: str = "HH-001",
+    appliance_id: Optional[str] = None,
+    idempotency_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Logs an eco action, awards gamification points, increments streak,
-    and checks for new badge unlocks.
+    Submits an eco-action as a PENDING quest claim.
+    Does NOT award points immediately; rewards are granted only after evidence verification.
     """
     action = next((a for a in ECO_ACTION_OPTIONS if a["id"] == action_id), None)
-    if not action:
-        # Fallback dynamic action
-        action = {
-            "id": action_id,
-            "label": custom_note or "General Energy Conservation Action",
-            "icon": "leaf-outline",
-            "points": 30,
-            "kwhSaved": 1.0,
-            "category": "General Conservation",
+    label = action["label"] if action else (custom_note or "Energy Conservation Action")
+
+    if db is not None:
+        claim = submit_quest_claim(
+            db=db,
+            household_id=household_id,
+            meter_id=meter_id,
+            quest_id=action_id,
+            action_id=action_id,
+            appliance_id=appliance_id,
+            idempotency_key=idempotency_key,
+            custom_note=custom_note,
+        )
+        is_locked = bool(claim.get("locked"))
+        is_duplicate = bool(claim.get("duplicate"))
+        if is_duplicate:
+            msg = (
+                f"'{label}' is already logged for today ({claim.get('cycle_date')}) "
+                f"and locked until the next daily cycle."
+            )
+        else:
+            msg = (
+                f"Claim submitted for '{label}'! Status: PENDING and locked for today. "
+                f"+{claim['potential_reward_points']} Eco-Points will be awarded once telemetry verifies your action."
+            )
+        return {
+            "status": claim.get("status", "PENDING"),
+            "claimId": claim["claim_id"],
+            "meterId": meter_id,
+            "householdId": household_id,
+            "actionId": action_id,
+            "actionLabel": label,
+            "pointsAwarded": 0,
+            "potentialRewardPoints": claim["potential_reward_points"],
+            "co2SavedKg": 0.0,
+            "streakIncremented": False,
+            "duplicate": is_duplicate,
+            "locked": is_locked,
+            "completedToday": claim.get("status") == "VERIFIED",
+            "cyclePeriod": claim.get("cycle_period", "daily"),
+            "cycleDate": claim.get("cycle_date"),
+            "nextUnlockAt": claim.get("next_unlock_at"),
+            "claim": claim,
+            "congratulationsMessage": msg,
         }
 
-    points_awarded = action["points"]
-    kwh_saved = action["kwhSaved"]
-    co2_saved_kg = round(kwh_saved * INDIA_GRID_EMISSION_FACTOR_KG_PER_KWH, 2)
-
     return {
-        "status": "SUCCESS",
+        "status": "PENDING",
         "meterId": meter_id,
-        "actionId": action["id"],
-        "actionLabel": action["label"],
-        "pointsAwarded": points_awarded,
-        "co2SavedKg": co2_saved_kg,
-        "newTotalPoints": 1420 + points_awarded,
-        "streakIncremented": True,
-        "congratulationsMessage": f"Great job! You earned +{points_awarded} Eco-Points and prevented {co2_saved_kg} kg of CO2 emissions.",
+        "actionId": action_id,
+        "actionLabel": label,
+        "pointsAwarded": 0,
+        "co2SavedKg": 0.0,
+        "streakIncremented": False,
+        "congratulationsMessage": "Claim recorded as PENDING verification. Points are awarded only after evidence validation.",
     }

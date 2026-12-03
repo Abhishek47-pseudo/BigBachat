@@ -73,6 +73,26 @@ MIGRATIONS: List[Migration] = [
             "CREATE INDEX IF NOT EXISTS ix_meters_household_id ON meters (household_id)",
         ],
     ),
+    Migration(
+        version="0006_appliance_nilm_and_quest_validation",
+        description="Add persistent appliance states, telemetry samples, quest claims, and validation audit logs.",
+        statements=[
+            "CREATE INDEX IF NOT EXISTS ix_appliance_state_hh ON appliance_device_states (household_id, appliance_id)",
+            "CREATE INDEX IF NOT EXISTS ix_telemetry_hh_ts ON appliance_telemetry_samples (household_id, timestamp)",
+            "CREATE INDEX IF NOT EXISTS ix_quest_claims_hh_status ON quest_claims (household_id, status, submitted_at)",
+            "CREATE INDEX IF NOT EXISTS ix_quest_audit_claim_ts ON quest_validation_audit_logs (claim_id, created_at)",
+        ],
+    ),
+    Migration(
+        version="0007_appliance_multi_unit_and_categories",
+        description="Add category, quantity, active_count, and is_blocked columns to appliance_device_states.",
+        statements=[
+            "ALTER TABLE appliance_device_states ADD COLUMN category TEXT NOT NULL DEFAULT 'general'",
+            "ALTER TABLE appliance_device_states ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE appliance_device_states ADD COLUMN active_count INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE appliance_device_states ADD COLUMN is_blocked INTEGER NOT NULL DEFAULT 0",
+        ],
+    ),
 ]
 
 
