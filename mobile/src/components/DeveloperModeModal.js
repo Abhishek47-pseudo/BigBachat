@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import AppBackground from './AppBackground';
 import {
   devConfigureAppliance,
   devGenerateTelemetry,
@@ -236,7 +237,7 @@ export default function DeveloperModeModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.container, { backgroundColor: theme.bg }]}>
+      <AppBackground style={styles.container}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: theme.cardBorder }]}>
           <View style={{ flex: 1 }}>
@@ -678,7 +679,7 @@ export default function DeveloperModeModal({
             </View>
           )}
         </ScrollView>
-      </View>
+      </AppBackground>
     </Modal>
   );
 }

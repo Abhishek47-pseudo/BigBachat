@@ -43,7 +43,8 @@ const QUICK_PROMPTS = [
  */
 function renderInlineFormatting(text, theme, isUser = false) {
   if (!text) return null;
-  const parts = text.split(/(\*\*.*?\*\*)/g);
+  const cleaned = text.replace(/`([^`]+)`/g, '$1');
+  const parts = cleaned.split(/(\*\*.*?\*\*)/g);
 
   return parts.map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
@@ -78,19 +79,6 @@ function CleanMessageMarkdown({ text, theme }) {
         const trimmed = block.trim();
         if (!trimmed) return null;
 
-        // Check if header line (### or ####)
-        if (trimmed.startsWith('###')) {
-          const headerText = trimmed.replace(/^#+\s*/, '').trim();
-          return (
-            <View key={bIdx} style={styles.headerBlock}>
-              <View style={[styles.headerAccentBar, { backgroundColor: theme.primary }]} />
-              <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-                {renderInlineFormatting(headerText, theme)}
-              </Text>
-            </View>
-          );
-        }
-
         const lines = trimmed.split('\n');
         return (
           <View key={bIdx} style={styles.paragraphBlock}>
@@ -98,8 +86,27 @@ function CleanMessageMarkdown({ text, theme }) {
               const clean = line.trim();
               if (!clean) return null;
 
+              // Skip standalone horizontal rules
+              if (/^(-{3,}|\*{3,}|_{3,})$/.test(clean)) {
+                return null;
+              }
+
+              // Heading line (# through ######)
+              const headerMatch = clean.match(/^#{1,6}\s+(.*)/);
+              if (headerMatch) {
+                const headerText = headerMatch[1].trim();
+                return (
+                  <View key={lIdx} style={styles.headerBlock}>
+                    <View style={[styles.headerAccentBar, { backgroundColor: theme.primary }]} />
+                    <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
+                      {renderInlineFormatting(headerText, theme)}
+                    </Text>
+                  </View>
+                );
+              }
+
               // Bullet list item
-              if (clean.startsWith('•') || clean.startsWith('-') || clean.startsWith('*')) {
+              if (clean.startsWith('•') || clean.startsWith('- ') || clean.startsWith('* ')) {
                 const content = clean.replace(/^[•\-*]\s*/, '');
                 return (
                   <View key={lIdx} style={styles.bulletRow}>
@@ -330,9 +337,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery, onO
                   {
                     backgroundColor: isActive
                       ? theme.primary
-                      : theme.mode === 'dark'
-                      ? '#1E293B'
-                      : '#F1F5F9',
+                      : theme.cardBg,
                     borderColor: isActive ? theme.primary : theme.cardBorder,
                   },
                 ]}
@@ -439,7 +444,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery, onO
 
                 {/* Optional Grounded Telemetry Mini Widget */}
                 {showTelemetry && (
-                  <View style={[styles.telemetryCard, { backgroundColor: theme.mode === 'dark' ? '#0F172A' : '#F8FAFC', borderColor: theme.cardBorder }]}>
+                  <View style={[styles.telemetryCard, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
                     <View style={styles.telemetryCardHeader}>
                       <View style={styles.telemetryLiveBadge}>
                         <View style={styles.livePulseDot} />
@@ -516,7 +521,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery, onO
                           style={[
                             styles.citationPill,
                             {
-                              backgroundColor: theme.mode === 'dark' ? '#1E293B' : '#F1F5F9',
+                              backgroundColor: theme.inputBg,
                               borderColor: theme.cardBorder,
                             },
                           ]}
@@ -607,7 +612,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery, onO
               style={[
                 styles.quickPromptPill,
                 {
-                  backgroundColor: theme.mode === 'dark' ? '#1E293B' : '#FFFFFF',
+                  backgroundColor: theme.cardBg,
                   borderColor: theme.cardBorder,
                 },
               ]}
@@ -644,7 +649,7 @@ export default function AssistantScreen({ initialQuery, onClearInitialQuery, onO
             style={[
               styles.sendBtn,
               {
-                backgroundColor: inputText.trim() ? theme.primary : (theme.mode === 'dark' ? '#334155' : '#E2E8F0'),
+                backgroundColor: inputText.trim() ? theme.primary : theme.skeletonBg,
               },
             ]}
             onPress={() => handleSendMessage()}

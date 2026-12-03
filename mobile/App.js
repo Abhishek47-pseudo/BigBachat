@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import AppBackground from './src/components/AppBackground';
 import TabBar from './src/components/TabBar';
 import OverviewScreen from './src/screens/OverviewScreen';
 import ForecastScreen from './src/screens/ForecastScreen';
@@ -78,18 +79,18 @@ function MainApp() {
 
   if (authLoading) {
     return (
-      <View style={[styles.safeArea, { backgroundColor: theme.bg, justifyContent: 'center', alignItems: 'center' }]}>
+      <AppBackground style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={theme.primary} />
-      </View>
+      </AppBackground>
     );
   }
 
   if (!isAuthenticated && !isDemoMode) {
     return (
-      <View style={[styles.safeArea, { backgroundColor: theme.bg, paddingTop: topInset }]}>
+      <AppBackground style={[styles.safeArea, { paddingTop: topInset }]}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <AuthScreen />
-      </View>
+      </AppBackground>
     );
   }
 
@@ -100,15 +101,15 @@ function MainApp() {
 
   if (needsOnboarding) {
     return (
-      <View style={[styles.safeArea, { backgroundColor: theme.bg, paddingTop: topInset }]}>
+      <AppBackground style={[styles.safeArea, { paddingTop: topInset }]}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <OnboardingScreen onComplete={() => setOnboardingDismissed(true)} />
-      </View>
+      </AppBackground>
     );
   }
 
   return (
-    <View style={[styles.safeArea, { backgroundColor: theme.bg, paddingTop: topInset }]}>
+    <AppBackground style={[styles.safeArea, { paddingTop: topInset }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <View style={[styles.appContainer, { backgroundColor: theme.bg, maxWidth: isTablet ? 1160 : 500 }]}>
         {/* Screen Routing */}
@@ -149,9 +150,9 @@ function MainApp() {
 
         {/* Profile & Household Settings Modal */}
         <Modal visible={profileOpen} animationType="slide" onRequestClose={() => setProfileOpen(false)}>
-          <View style={[styles.safeArea, { backgroundColor: theme.bg, paddingTop: topInset }]}>
+          <AppBackground style={[styles.safeArea, { paddingTop: topInset }]}>
             <ProfileScreen onClose={() => setProfileOpen(false)} />
-          </View>
+          </AppBackground>
         </Modal>
 
         {/* Root Anomaly Detail Modal (e.g. when triggered from Overview alert) */}
@@ -170,7 +171,7 @@ function MainApp() {
           }}
         />
       </View>
-    </View>
+    </AppBackground>
   );
 }
 

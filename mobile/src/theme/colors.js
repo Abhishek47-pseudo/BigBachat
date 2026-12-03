@@ -1,105 +1,121 @@
+export const DARK_GRADIENT_COLORS = ['#092031', '#0B2E48', '#09466F'];
+export const DARK_GRADIENT_CSS =
+  'linear-gradient(135deg, #092031 0%, #0B2E48 55%, #09466F 100%)';
+
+export const LIGHT_GRADIENT_COLORS = ['#FAF8F5', '#F2F7FA', '#E6F4FA'];
+export const LIGHT_GRADIENT_CSS =
+  'linear-gradient(135deg, #FAF8F5 0%, #F2F7FA 55%, #E6F4FA 100%)';
+
 export const lightTheme = {
   mode: 'light',
-  bg: '#F8FAFC',
+  bg: 'transparent',
+  background: 'transparent',
+  bgSolid: '#FAF8F5',
+  gradientColors: LIGHT_GRADIENT_COLORS,
+  gradientCss: LIGHT_GRADIENT_CSS,
   cardBg: '#FFFFFF',
   cardBgElevated: '#FFFFFF',
-  cardBorder: '#E2E8F0',
-  cardHover: '#F1F5F9',
-  
-  // Text
-  textPrimary: '#0F172A',
-  textSecondary: '#64748B',
-  textMuted: '#94A3B8',
-  textInverse: '#FFFFFF',
+  cardBorder: '#DCE6EE',
+  cardHover: '#F1F6FA',
+
+  // Text (warm slate-navy for high contrast)
+  textPrimary: '#092031',
+  textSecondary: '#2C4A63',
+  textMuted: '#5C768D',
+  textInverse: '#FAF8F5',
 
   // Primary brand & accents
-  primary: '#0F766E', // Calm deep teal
-  primaryLight: '#CCFBF1',
-  primaryBorder: '#5EEAD4',
-  accent: '#0284C7', // Bright blue/cyan for forecast & interactive
-  accentSoft: '#E0F2FE',
+  primary: '#09466F',
+  primaryLight: '#E1F2FB',
+  primaryBorder: '#1EA3F5',
+  accent: '#1EA3F5',
+  accentSoft: 'rgba(30, 163, 245, 0.12)',
 
-  // Semantic
-  danger: '#DC2626', // High anomaly / error
+  // Semantic (warm-tuned)
+  danger: '#DC2626',
   dangerBg: '#FEE2E2',
   dangerBorder: '#FCA5A5',
-  
-  warning: '#D97706', // Moderate / warning
+
+  warning: '#D97706',
   warningBg: '#FEF3C7',
   warningBorder: '#FCD34D',
 
-  success: '#16A34A', // Normal / live
+  success: '#16A34A',
   successBg: '#DCFCE7',
   successBorder: '#86EFAC',
 
-  info: '#2563EB',
-  infoBg: '#DBEAFE',
+  info: '#1EA3F5',
+  infoBg: '#E6F4FA',
 
   // UI Chrome
-  tabBarBg: '#FFFFFF',
-  tabBarBorder: '#E2E8F0',
-  inputBg: '#F1F5F9',
-  inputBorder: '#CBD5E1',
-  headerBg: '#FFFFFF',
-  headerBorder: '#E2E8F0',
-  skeletonBg: '#E2E8F0',
-  skeletonHighlight: '#F1F5F9',
-  modalOverlay: 'rgba(15, 23, 42, 0.4)',
-  chartGrid: '#E2E8F0',
-  chartHistorical: '#334155',
-  chartForecast: '#0284C7',
-  chartBand: 'rgba(2, 132, 199, 0.12)',
+  tabBarBg: 'rgba(255, 253, 250, 0.96)',
+  tabBarBorder: '#DCE6EE',
+  inputBg: '#F6F8FA',
+  inputBorder: '#CBD8E3',
+  headerBg: 'rgba(255, 253, 250, 0.94)',
+  headerBorder: '#DCE6EE',
+  skeletonBg: '#E2EBF2',
+  skeletonHighlight: '#F4F8FB',
+  modalOverlay: 'rgba(9, 32, 49, 0.50)',
+  chartGrid: 'rgba(9, 70, 111, 0.12)',
+  chartHistorical: '#092031',
+  chartForecast: '#1EA3F5',
+  chartBand: 'rgba(30, 163, 245, 0.15)',
 };
 
 export const darkTheme = {
   mode: 'dark',
-  bg: '#0A0F1D', // Deep midnight slate
-  cardBg: '#131B2E',
-  cardBgElevated: '#1A253D',
-  cardBorder: 'rgba(255, 255, 255, 0.08)',
-  cardHover: '#1E2C48',
+  bg: 'transparent',
+  background: 'transparent',
+  bgSolid: '#092031',
+  gradientColors: DARK_GRADIENT_COLORS,
+  gradientCss: DARK_GRADIENT_CSS,
+  cardBg: 'rgba(11, 35, 54, 0.94)',
+  cardBgElevated: 'rgba(14, 48, 74, 0.96)',
+  cardBorder: 'rgba(129, 236, 250, 0.16)',
+  cardHover: 'rgba(30, 163, 245, 0.16)',
 
-  // Text
-  textPrimary: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textInverse: '#0A0F1D',
+  // Text (warm ivory/off-white for comfortable reading)
+  textPrimary: '#F7F5F0',
+  textSecondary: '#B8D8E8',
+  textMuted: '#7FA3BC',
+  textInverse: '#092031',
 
   // Primary brand & accents
-  primary: '#14B8A6', // Crisp teal
-  primaryLight: '#134E4A',
-  primaryBorder: '#2DD4BF',
-  accent: '#38BDF8', // Vivid sky cyan
-  accentSoft: 'rgba(56, 189, 248, 0.15)',
+  primary: '#1EA3F5',
+  primaryLight: 'rgba(30, 163, 245, 0.18)',
+  primaryBorder: '#64C8FA',
+  accent: '#F5B041', // Warm amber-gold accent to balance the cool navy
+  accentSoft: 'rgba(245, 176, 65, 0.15)',
 
   // Semantic
   danger: '#EF4444',
   dangerBg: 'rgba(239, 68, 68, 0.18)',
-  dangerBorder: 'rgba(239, 68, 68, 0.35)',
+  dangerBorder: 'rgba(239, 68, 68, 0.36)',
 
   warning: '#F59E0B',
   warningBg: 'rgba(245, 158, 11, 0.18)',
-  warningBorder: 'rgba(245, 158, 11, 0.35)',
+  warningBorder: 'rgba(245, 158, 11, 0.36)',
 
   success: '#10B981',
   successBg: 'rgba(16, 185, 129, 0.18)',
-  successBorder: 'rgba(16, 185, 129, 0.35)',
+  successBorder: 'rgba(16, 185, 129, 0.36)',
 
-  info: '#3B82F6',
-  infoBg: 'rgba(59, 130, 246, 0.18)',
+  info: '#1EA3F5',
+  infoBg: 'rgba(30, 163, 245, 0.18)',
 
   // UI Chrome
-  tabBarBg: '#0E1626',
-  tabBarBorder: 'rgba(255, 255, 255, 0.08)',
-  inputBg: '#162238',
-  inputBorder: 'rgba(255, 255, 255, 0.12)',
-  headerBg: '#0E1626',
-  headerBorder: 'rgba(255, 255, 255, 0.08)',
-  skeletonBg: '#1E293B',
-  skeletonHighlight: '#334155',
-  modalOverlay: 'rgba(0, 0, 0, 0.75)',
-  chartGrid: 'rgba(255, 255, 255, 0.08)',
-  chartHistorical: '#CBD5E1',
-  chartForecast: '#38BDF8',
-  chartBand: 'rgba(56, 189, 248, 0.16)',
+  tabBarBg: 'rgba(9, 32, 49, 0.96)',
+  tabBarBorder: 'rgba(129, 236, 250, 0.15)',
+  inputBg: 'rgba(9, 28, 43, 0.90)',
+  inputBorder: 'rgba(129, 236, 250, 0.22)',
+  headerBg: 'rgba(9, 32, 49, 0.95)',
+  headerBorder: 'rgba(129, 236, 250, 0.14)',
+  skeletonBg: 'rgba(14, 48, 74, 0.65)',
+  skeletonHighlight: 'rgba(30, 163, 245, 0.22)',
+  modalOverlay: 'rgba(6, 19, 30, 0.78)',
+  chartGrid: 'rgba(184, 216, 232, 0.12)',
+  chartHistorical: '#F7F5F0',
+  chartForecast: '#1EA3F5',
+  chartBand: 'rgba(30, 163, 245, 0.18)',
 };
